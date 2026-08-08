@@ -218,7 +218,13 @@ def render(st, slug: str, aggs: dict, nearby: list, en_slug: str | None = None,
     a1 = aggs[1000]
     senior = band_sum(a1["bands"], 13, 19)
     senior_pct = senior / a1["pop"] * 100 if a1["pop"] else 0
-    pax = f'1日あたりの乗降客数は約{fmt(st["p"])}人（2023年度・国土数値情報）。' if st.get("p") else ""
+    # 乗降客数は本文の1文に埋めていたが、「{駅名} 乗降客数」が実クエリの1クラス
+    # (GSC 2026-08-09: 杉田/都立大学/大久保/大森/新潟の各駅で計10表示)なので、
+    # 見出し付きの節に出して、答えとして取り出せる形にする。
+    pax_block = (f'<h2>{name}駅の乗降客数</h2>\n'
+                 f'<p>1日あたりの乗降客数は約<strong>{fmt(st["p"])}人</strong>です'
+                 f'（2023年度・国土数値情報「駅別乗降客数データ」）。</p>' if st.get("p") else "")
+    pax_desc = f'1日の乗降客数は約{fmt(st["p"])}人。' if st.get("p") else ""
     mean_age = f'{a1["mean_age"]:.1f}歳' if a1["mean_age"] else "—"
 
     rows = "".join(
@@ -246,15 +252,26 @@ def render(st, slug: str, aggs: dict, nearby: list, en_slug: str | None = None,
     # 同名駅(京橋・大久保・県庁前など)は路線名で区別する。これを入れないと
     # 別の駅のページが完全に同じタイトルになり、重複ページとして扱われる
     disamb = f"（{st['l'][0]}）" if ambiguous and st.get("l") else ""
-    title = (f"{name}駅{disamb}の商圏人口・年齢構成{tsuffix} | 商圏メーカー" if tsuffix else
-             f"{name}駅{disamb}の商圏人口・年齢構成（半径500m/1km/3km）| 商圏メーカー")
+    # タイトルは実際に聞かれている形に合わせる。
+    # GSC実測(2026-08-09・28日): 上位は「{駅名} 人口」「"{駅名}" "半径1km" 人口」
+    # 「{駅名} "1km圏" 人口」「{駅名} 商圏人口 1km」。表示587・平均掲載順位9に対して
+    # クリック14(CTR2.4%)＝出てはいるが選ばれていない。旧タイトルの「商圏人口・年齢構成」は
+    # こちら側の語彙で、問いの形になっていなかった。
+    # 人口の実数をタイトルに入れるのは、答えが載っていることをSERP上で示すため。
+    # tsuffix は外れ値の駅にだけ付く固有情報（同型タイトルの回避）。
+    # 問いの形と実数を前に置いたうえで、付く駅ではブランド接尾辞と入れ替えて長さを抑える。
+    if not a1["pop"]:
+        title = f"{name}駅{disamb}の人口・商圏（半径500m/1km/3km）| 商圏メーカー"
+    else:
+        head = f"{name}駅{disamb}の人口は？半径1km圏で約{fmt(a1['pop'])}人"
+        title = f"{head}{tsuffix}" if tsuffix else f"{head} | 商圏メーカー"
     return f"""<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<meta name="description" content="{name}駅（{lines}）の商圏人口: 半径1km圏の常住人口は約{fmt(a1['pop'])}人・{fmt(a1['hh'])}世帯、平均年齢{mean_age}。{feats[1] if len(feats) > 1 else ''}2020年国勢調査500mメッシュによる無料の商圏分析。">
+<meta name="description" content="{name}駅（{lines}）の半径1km圏の人口は約{fmt(a1['pop'])}人・{fmt(a1['hh'])}世帯、平均年齢{mean_age}。{pax_desc}500m圏・3km圏の商圏人口と5歳階級の人口ピラミッドも。2020年国勢調査500mメッシュによる無料の商圏分析。">
 <link rel="canonical" href="{SITE}/pages/eki/{slug}/">
 {hreflang(slug, en_slug) if en_slug else ""}
 <style>
@@ -271,8 +288,8 @@ ul{{padding-left:20px}}
 </head>
 <body>
 <p class="muted"><a href="{SITE}/">商圏メーカー</a> › {name}駅</p>
-<h1>{name}駅の商圏人口・年齢構成</h1>
-<p>{name}駅（{lines}）周辺の常住人口を2020年国勢調査の500mメッシュ統計から集計しました。{pax}
+<h1>{name}駅の人口（半径500m/1km/3km圏）</h1>
+<p>{name}駅（{lines}）周辺の常住人口を2020年国勢調査の500mメッシュ統計から集計しました。
 半径1km圏の人口は<strong>約{fmt(a1["pop"])}人・{fmt(a1["hh"])}世帯</strong>、平均年齢は{mean_age}、
 65歳以上の比率は{senior_pct:.1f}%です。{work_line}{lead}</p>
 <a class="cta" href="{tool}">地図で円を動かして詳しく見る →</a>
@@ -285,6 +302,7 @@ ul{{padding-left:20px}}
 <h2>人口ピラミッド（半径1km・5歳階級）</h2>
 {pyramid_svg(a1["bands"], a1["pop"])}
 <p class="muted">左=男性・右=女性。2020年国勢調査は都心部で年齢不詳率が高く、内訳合計は総数に一致しない場合があります。</p>
+{pax_block}
 <h2>近くの駅</h2>
 <ul>{near_links}</ul>
 <div style="border:1px solid #e1e0d9;border-radius:10px;padding:14px 16px;margin:24px 0;background:#fff">
@@ -306,8 +324,10 @@ def render_en(st, slug: str, en_slug: str, aggs: dict, nearby_en: list,
     a1 = aggs[1000]
     senior = band_sum(a1["bands"], 13, 19)
     senior_pct = senior / a1["pop"] * 100 if a1["pop"] else 0
-    pax = (f' About {fmt(st["p"])} passengers use the station daily (FY2023, MLIT).'
-           if st.get("p") else "")
+    pax_block = (f'<h2>{name} Station daily ridership</h2>\n'
+                 f'<p>About <strong>{fmt(st["p"])} passengers</strong> use the station daily '
+                 f'(FY2023, MLIT National Land Numerical Information).</p>' if st.get("p") else "")
+    pax_desc = f' About {fmt(st["p"])} passengers use it daily.' if st.get("p") else ""
     mean_age = f'{a1["mean_age"]:.1f}' if a1["mean_age"] else "—"
 
     rows = "".join(
@@ -332,17 +352,29 @@ def render_en(st, slug: str, en_slug: str, aggs: dict, nearby_en: list,
                  if emp and a1["pop"] else "")
     # 同名駅(Okubo・Kyobashi など)の区別。日本語面は路線名で分けるが、英語の読者に
     # 日本語の路線名を出しても手がかりにならないので、1km圏人口という読める量で分ける
-    if not tsuffix and ambiguous:
-        tsuffix = f" — {fmt(a1['pop'])} residents within 1 km"
-    title = (f"{name} Station Area Demographics{tsuffix} | Shoken Maker" if tsuffix else
-             f"{name} Station Area Demographics — Population within 500m/1km/3km | Shoken Maker")
+    # 英語面の実クエリ(GSC 2026-08-09・28日)は駅でなく**地名の人口**を聞く形:
+    # 「kokura population」「osaka population」「population of osaka」
+    # 「how many people live in osaka」「what is the population of osaka japan」で計約36表示。
+    # そこで見出しも「{地名} Population」の形に寄せる。
+    # ただし本ページが答えるのは市域人口ではなく**駅から1km圏**なので、
+    # 「within 1 km of the station」を必ず併記して、query に寄せても主張は誇張しない。
+    # （人口数がタイトルに入るので、同名駅の重複タイトルも自然に解消される）
+    if not a1["pop"]:
+        # 1km圏人口0のページは実在しない(2026-08-09実測: 1995枚中0件)ので、ここは防御分岐。
+        # それでも同名駅が来たときのために、3km圏の実数で区別する。
+        far = (aggs.get(3000) or {}).get("pop") or 0
+        dis = f" — {fmt(far)} residents within 3 km" if ambiguous and far else ""
+        title = f"{name} Station Area Demographics{dis} — Population within 500m/1km/3km | Shoken Maker"
+    else:
+        head = f"{name} Population — {fmt(a1['pop'])} residents within 1 km of the station"
+        title = f"{head}{tsuffix}" if tsuffix else f"{head} | Shoken Maker"
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<meta name="description" content="Residential population around {name} Station, Japan: about {fmt(a1['pop'])} people and {fmt(a1['hh'])} households within 1 km, average age {mean_age}. {feats[1] if len(feats) > 1 else ''} Free trade-area data from the 2020 Census of Japan.">
+<meta name="description" content="How many people live near {name}, Japan? About {fmt(a1['pop'])} residents in {fmt(a1['hh'])} households live within 1 km of {name} Station, average age {mean_age}.{pax_desc} Population within 500 m and 3 km plus a 5-year age pyramid, from the 2020 Census of Japan.">
 <link rel="canonical" href="{SITE}/en/eki/{en_slug}/">
 {hreflang(slug, en_slug)}
 <style>
@@ -359,9 +391,9 @@ ul{{padding-left:20px}}
 </head>
 <body>
 <p class="muted"><a href="{SITE}/en/">Shoken Maker</a> › <a href="{SITE}/en/eki/">Stations</a> › {name} Station</p>
-<h1>{name} Station: Trade-Area Population &amp; Age Structure</h1>
+<h1>How many people live near {name}, Japan?</h1>
 <p>Residential population around {name} Station, aggregated from the 500m grid of the
-2020 Population Census of Japan.{pax}
+2020 Population Census of Japan.
 Within a 1 km radius there are <strong>about {fmt(a1["pop"])} residents in {fmt(a1["hh"])} households</strong>,
 the average age is {mean_age}, and {senior_pct:.1f}% of residents are 65 or older.{work_line}{lead}</p>
 <a class="cta" href="{tool}">Explore on the interactive map →</a>
@@ -375,6 +407,7 @@ the average age is {mean_age}, and {senior_pct:.1f}% of residents are 65 or olde
 <h2>Population pyramid (1 km radius, 5-year age bands)</h2>
 {pyramid_svg(a1["bands"], a1["pop"], aria="Population pyramid")}
 <p class="muted">Left = male, right = female. In central Tokyo/Osaka the census has a high rate of unknown ages, so band totals may not add up to the total population.</p>
+{pax_block}
 <h2>Nearby stations</h2>
 <ul>{near_links}</ul>
 <div style="border:1px solid #e1e0d9;border-radius:10px;padding:14px 16px;margin:24px 0;background:#fff">
