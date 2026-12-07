@@ -108,7 +108,7 @@ body {
 #map { flex: 1; min-width: 0; }
 
 .panel {
-  width: 320px;
+  width: 380px;
   overflow-y: auto;
   background: var(--surface-1);
   border-left: 1px solid var(--border);
@@ -271,3 +271,43 @@ h2 { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
 /* 業種を選んだときの主な客層バンドの強調 */
 .pyr-row.target { background: #fff8e1; border-radius: 3px; }
 .pyr-row.target .pyr-lbl { font-weight: 700; color: #8a6d00; }
+
+/* ---- v2 出店レポート ---- */
+.report-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px 12px 10px; background: var(--page); }
+.report { display: flex; flex-direction: column; gap: 12px; font-size: 12.5px; line-height: 1.6; color: var(--text-secondary); }
+.rp-kicker { font-size: 11px; font-weight: 600; color: var(--series-1); letter-spacing: .02em; }
+.rp-place { font-size: 12px; color: var(--text-muted); margin: 2px 0 6px; }
+.rp-lead { font-size: 14px; line-height: 1.6; color: var(--text-primary); }
+.rp-lead b { font-weight: 700; }
+.rp-sec { border-top: 1px solid var(--grid); padding-top: 10px; }
+.rp-sec h3 { font-size: 13px; color: var(--text-primary); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.rp-no { display: inline-flex; width: 18px; height: 18px; border-radius: 50%; background: var(--series-1); color: #fff; font-size: 11px; align-items: center; justify-content: center; flex: none; }
+.rp-big { font-size: 22px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.rp-big .unit { font-size: 12px; font-weight: 500; color: var(--text-muted); margin-left: 2px; }
+.rp-sub { font-size: 12px; }
+.rp-how { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+.rp-read { margin-top: 6px; color: var(--text-primary); font-weight: 500; }
+.rp-tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rp-tbl th { text-align: left; font-weight: 400; color: var(--text-muted); padding: 3px 8px 3px 0; vertical-align: top; width: 48%; }
+.rp-tbl td { color: var(--text-primary); padding: 3px 0; }
+.rp-tbl tr + tr th, .rp-tbl tr + tr td { border-top: 1px dashed var(--grid); }
+.basis { display: inline-block; font-size: 10px; font-weight: 500; padding: 1px 6px; border-radius: 9px; vertical-align: middle; border: 1px solid var(--border); color: var(--text-secondary); }
+.basis-official { background: #e8f2fd; color: #1f5fa8; border-color: #c6dcf6; }
+.basis-derived { background: #eef6ec; color: #2e6b2a; border-color: #cfe5ca; }
+.basis-provisional { background: #fff4e0; color: #8a4b00; border-color: #f1d9ad; }
+.rp-foot { font-size: 10px; color: var(--text-muted); border-top: 1px solid var(--grid); padding-top: 8px; }
+.print-btn { margin-top: 10px; width: 100%; padding: 8px; border: 1px solid var(--series-1); color: var(--series-1); background: transparent; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.print-btn:hover { background: rgba(42, 120, 214, 0.06); }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body { height: auto; display: block; background: #fff; }
+  .topbar, #map, .control, .cmp-controls, #status, .tiles, .pyramid, #single > h2, .cta-box, .src, .print-btn, .note, .meta, #compare { display: none !important; }
+  .layout { display: block; }
+  .panel { width: auto; overflow: visible; border: none; padding: 0; background: #fff; }
+  .report-box { border: none; padding: 0; background: #fff; }
+  .report { font-size: 11pt; color: #222; }
+  .rp-lead { font-size: 14pt; }
+  .rp-sec { break-inside: avoid; }
+  .rp-foot { font-size: 8pt; }
+}

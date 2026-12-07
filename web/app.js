@@ -1,5 +1,6 @@
 import { meshCentroid, primaryMeshesInBBox, circleBBox, aggregateCircle, bandSum, N_BANDS } from "./mesh.js";
-import { INDUSTRIES, industryById, targetPopulation, targetShare } from "./industry.js";
+import { V2_INDUSTRIES, v2ById } from "./report.js";
+import { buildReport } from "./report_view.js";
 
 const map = L.map("map").setView([35.681, 139.767], 13);
 L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
@@ -34,12 +35,21 @@ const els = {
   industryNote: document.getElementById("industryNote"),
 };
 
-for (const ind of INDUSTRIES) {
+{
+  const o = document.createElement("option");
+  o.value = "";
+  o.textContent = "（業種を選ぶと出店レポートが出ます）";
+  els.industry.append(o);
+}
+for (const ind of V2_INDUSTRIES) {
   const o = document.createElement("option");
   o.value = ind.id;
   o.textContent = ind.label;
   els.industry.append(o);
 }
+els.report = document.getElementById("report");
+els.reportBox = document.getElementById("reportBox");
+document.getElementById("printBtn").addEventListener("click", () => window.print());
 
 const COLOR = { A: "#2a78d6", B: "#4a3aa7" };
 
@@ -54,14 +64,14 @@ let computeSeq = 0;
 // ---- URL共有: ?lat&lng&r(&lat2&lng2) ----
 function applyUrlState() {
   const p = new URLSearchParams(location.search);
+  const ind = v2ById(p.get("ind"));
+  if (ind) els.industry.value = ind.id; // 地点なしの ?ind= でも業種は先に選んでおく
   const lat = parseFloat(p.get("lat")), lng = parseFloat(p.get("lng")), r = parseInt(p.get("r"), 10);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
   if (Number.isFinite(r) && r >= 300 && r <= 5000) {
     els.radius.value = r;
     els.radiusOut.textContent = `${(r / 1000).toFixed(1)} km`;
   }
-  const ind = p.get("ind");
-  if (ind && INDUSTRIES.some((i) => i.id === ind)) els.industry.value = ind;
   map.setView([lat, lng], 14);
   setPoint("A", L.latLng(lat, lng));
   const lat2 = parseFloat(p.get("lat2")), lng2 = parseFloat(p.get("lng2"));
@@ -153,20 +163,32 @@ function renderSingle(agg) {
   els.mf.textContent = `${fmt(male)} / ${fmt(female)}`;
   els.meanAge.innerHTML = meanAge == null ? "–" : `${meanAge.toFixed(1)}<span class="unit">歳</span>`;
 
-  // 業種を選ぶと、総人口でなく主な客層の実数が出る（選ぶ理由が本人の側にある）
-  const ind = industryById(els.industry.value);
-  const t = targetPopulation(bands, ind);
-  els.targetTile.hidden = t == null;
-  els.industryNote.hidden = !ind.note;
-  if (t != null) {
-    const share = targetShare(t, total);
-    els.targetLabel.textContent = `${ind.label}の主な客層（${ind.target}）`;
-    els.targetPop.innerHTML = `${fmt(t)}<span class="unit">人</span>`
-      + (share == null ? "" : `<span class="unit"> / 全体の${share.toFixed(0)}%</span>`);
-  }
-  if (ind.note) els.industryNote.textContent = ind.note;
+  // 業種を選ぶと出店レポート（report_view.js）。ピラミッドは年齢帯で客を数える業種だけ帯を強調する
+  const ind = v2ById(els.industry.value);
+  els.targetTile.hidden = true;
+  els.industryNote.hidden = true;
+  const d = ind?.demand;
+  const hi = d?.kind === "band" ? d : d?.kind === "rate" ? d.fallback : null;
+  renderPyramid(els.pyramid, bands, total, hi);
+}
 
-  renderPyramid(els.pyramid, bands, total, t == null ? null : ind);
+let reportSeq = 0;
+async function renderReport(agg, r) {
+  const ind = v2ById(els.industry.value);
+  const seq = ++reportSeq;
+  if (!ind || !centers.A || compareMode) {
+    els.reportBox.hidden = true;
+    return;
+  }
+  els.reportBox.hidden = false;
+  els.report.innerHTML = '<p class="status">レポートを作っています…</p>';
+  try {
+    const html = await buildReport({ center: centers.A, r, ind, agg });
+    if (seq === reportSeq) els.report.innerHTML = html;
+  } catch (e) {
+    if (seq === reportSeq) els.report.innerHTML = '<p class="note warn">レポートを作れませんでした。時間をおいて開き直してください。</p>';
+    console.error(e);
+  }
 }
 
 function renderCompare(aggA, aggB) {
@@ -203,8 +225,10 @@ async function recompute() {
   els.compare.hidden = !showCompare;
   if (showCompare) {
     renderCompare(resA.agg, resB.agg);
+    els.reportBox.hidden = true;
   } else {
     renderSingle(resA.agg);
+    renderReport(resA.agg, r);
     if (compareMode) els.status.hidden = false, els.status.textContent = "地図をクリックして地点Bを指定してください";
   }
 

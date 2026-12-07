@@ -23,7 +23,7 @@
     <input type="search" id="addr" placeholder="駅名・住所で移動（例: 新宿駅 / 世田谷区三軒茶屋2丁目）" autocomplete="off">
     <ul id="addrList" class="addr-list" hidden></ul>
   </div>
-  <p class="tagline">地図をクリック → 円の中の人口・年齢構成がその場でわかる（2020年国勢調査 500mメッシュ）</p>
+  <p class="tagline">地図をクリック → 円の中の人口・年齢構成。業種を選ぶと、客の数・同業の数・売上・チラシ・将来人口まで1枚の出店レポートに</p>
 </header>
 <main class="layout">
   <div id="map" aria-label="地図"></div>
@@ -70,6 +70,10 @@
           </div>
         </div>
         <p class="note" id="industryNote" hidden></p>
+        <div id="reportBox" class="report-box" hidden>
+          <div id="report" class="report"></div>
+          <button type="button" id="printBtn" class="print-btn">印刷・PDFで保存</button>
+        </div>
         <h2>人口ピラミッド（5歳階級）
           <span class="legend"><span class="chip male"></span>男 <span class="chip female"></span>女</span>
         </h2>
@@ -88,13 +92,13 @@
       <p class="note warn" id="missingNote" hidden></p>
       <p class="meta" id="meta"></p>
       <div class="cta-box">
-        <p class="cta-head">この立地での出店を検討中ですか？</p>
-        <p>業種・計画に合わせた個別の商圏分析レポートを準備中です。ご興味のある方は事前登録へ（無料・約1分）。</p>
-        <a class="cta" href="https://docs.google.com/forms/d/e/1FAIpQLSeD1Kkc6iHgvICicMsXude3PE27iuOfWPCvRTtfJeHEr2S9JA/viewform" target="_blank" rel="noopener">個別分析の事前登録 →</a>
+        <p class="cta-head">レポートに足りない数字はありますか？</p>
+        <p>「この業種で、こういう人の数が知りたい」をお寄せください。次の更新で足します。個別の分析のご相談もこちらから（無料・約1分）。</p>
+        <a class="cta" href="https://docs.google.com/forms/d/e/1FAIpQLSeD1Kkc6iHgvICicMsXude3PE27iuOfWPCvRTtfJeHEr2S9JA/viewform" target="_blank" rel="noopener">要望・相談を送る →</a>
       </div>
     </div>
     <footer class="src">
-      出典: 総務省統計局「令和2年国勢調査」500mメッシュ統計（e-Stat 統計GIS）を加工して作成。
+      出典: 総務省統計局「令和2年国勢調査」500mメッシュ統計、総務省・経済産業省「令和3年経済センサス-活動調査」（e-Stat 統計GIS）ほか、レポート末尾の統計を加工して作成。
       秘匿・合算処理のため境界付近は概算値。
       <a href="pages/eki/">駅別データ一覧</a> / <a href="en/">English</a> / <a href="https://github.com/hatsu-kawabata/shoken-maker" target="_blank" rel="noopener">GitHub</a>
     </footer>
