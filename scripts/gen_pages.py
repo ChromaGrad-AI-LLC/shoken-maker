@@ -214,6 +214,83 @@ def pyramid_svg(bands, pop, aria="人口ピラミッド") -> str:
             f'role="img" aria-label="{aria}">{"".join(rows)}</svg>')
 
 
+# 出店の目安（半径1km）: scripts/build_station_report.mjs が地図の出店レポートと同じ関数で前計算したもの。
+# 無ければ節を出さない（ページの他の部分はこれに依存しない）
+_SR_PATH = ROOT / "scripts" / "out" / "station_report.json"
+_SR = json.loads(_SR_PATH.read_text()) if _SR_PATH.exists() else {"meta": {"industries": []}, "stations": {}}
+LEVEL_JA = {"crowded": "店が多い", "even": "並み", "sparse": "店が少ない"}
+
+
+def approx_ja(n: float) -> str:
+    """web/report.js の approx と同じ概数: 12,345→1.2万、8,764→8,760、312→312"""
+    if n >= 9950:
+        return f"{round(n / 1000) / 10:g}万"
+    if n >= 1000:
+        return f"{round(n / 10) * 10:,}"
+    return f"{round(n):,}"
+
+
+def shop_section(st) -> tuple[str, str]:
+    """駅ページの「出店するなら」の節と、description に足す短文を返す。データが無ければ空。"""
+    rep_ = _SR["stations"].get(f'{st["n"]}|{st["la"]}|{st["lo"]}')
+    inds = _SR["meta"]["industries"]
+    if not rep_ or not inds:
+        return "", ""
+    name = st["n"]
+    rows, sparse, none_, crowded = [], [], [], []
+    for i in inds:
+        v = rep_["ind"].get(i["id"])
+        if not v:
+            continue
+        link = f'{SITE}/?lat={st["la"]}&lng={st["lo"]}&r=1000&ind={i["id"]}'
+        if v["est"] == 0:
+            none_.append(i["short"])
+            per, ratio = "—", "店なし"
+        else:
+            per = f'約{approx_ja(v["perStore"])}人'
+            ratio = f'{v["index"]:.2f}倍（{LEVEL_JA[v["level"]]}）'
+            if v["level"] == "sparse":
+                sparse.append(i["short"])
+            elif v["level"] == "crowded":
+                crowded.append(i["short"])
+        rows.append(f'<tr><td><a href="{link}" rel="nofollow">{i["short"]}</a></td><td>{v["est"]:,}軒</td>'
+                    f'<td>約{approx_ja(v["n"])}人</td><td>{per}</td><td>{ratio}</td></tr>')
+    lead = []
+    if sparse:
+        lead.append(f'全国平均と比べて店が少ない業種は、{"・".join(sparse)}です（1軒あたりの客になりそうな人が全国の1.25倍を超える）。')
+    else:
+        lead.append("この表の業種で、全国平均より店が少ないものはありません。")
+    if none_:
+        lead.append(f'半径1kmに店が見つからない業種は、{"・".join(none_)}です。')
+    if crowded:
+        lead.append(f'店が多い（全国の0.8倍未満）のは、{"・".join(crowded)}です。')
+    who = "／".join(f'{i["short"]}＝{i["who"]}' for i in inds)
+    m = rep_.get("muni")
+    muni_p = ""
+    if m:
+        bits = []
+        if m.get("incomePer") and m.get("incomeRatio"):
+            src = f'{m["incomeFrom"]}の値。' if m.get("incomeFrom") and m["incomeFrom"] != m["name"] else ""
+            bits.append(f'{m["pref"]}{m["name"]}の1人あたり課税対象所得は約{m["incomePer"] / 1e4:,.0f}万円で、'
+                        f'全国の{m["incomeRatio"]:.2f}倍です（{src}総務省「市町村税課税状況等の調」2025年度）。')
+        if m.get("r2035"):
+            bits.append(f'人口は2035年に2020年の{m["r2035"] * 100:.0f}%になる見込みです'
+                        f'（国立社会保障・人口問題研究所 令和5年推計）。')
+        if bits:
+            muni_p = f'<p>{"".join(bits)}</p>\n'
+    html = (f'<h2>{name}駅で出店するなら（半径1kmの同業と客の数）</h2>\n'
+            f'<p>{"".join(lead)}</p>\n'
+            f'<table>\n<tr><th>業種</th><th>店の数</th><th>客になりそうな人</th><th>1軒あたり</th><th>全国比</th></tr>\n'
+            f'{"".join(rows)}\n</table>\n'
+            f'{muni_p}'
+            f'<p class="muted">客になりそうな人の数え方: {who}（腰痛・トレーニングは年代別・男女別の人口に国の調査の率を掛けた推定）。'
+            f'店の数は経済センサス（2021年）の事業所数で、国・地方公共団体の事業所を含みます。'
+            f'全国比は「1軒あたりの客になりそうな人」の全国平均に対する比で、0.8倍未満を「店が多い」、1.25倍超を「店が少ない」としています。'
+            f'業種名から、その場所の出店レポート（推定月商・チラシの反響・将来人口）を開けます。</p>\n')
+    desc = f'半径1kmで店が少ない業種: {"・".join(sparse)}。' if sparse else ""
+    return html, desc
+
+
 def fmt(n) -> str:
     return f"{n:,}"
 
@@ -272,6 +349,7 @@ def render(st, slug: str, aggs: dict, nearby: list, en_slug: str | None = None,
     # 人口の実数をタイトルに入れるのは、答えが載っていることをSERP上で示すため。
     # tsuffix は外れ値の駅にだけ付く固有情報（同型タイトルの回避）。
     # 問いの形と実数を前に置いたうえで、付く駅ではブランド接尾辞と入れ替えて長さを抑える。
+    shop_html, shop_desc = shop_section(st)
     if not a1["pop"]:
         title = f"{name}駅{disamb}の人口・商圏（半径500m/1km/3km）| 商圏メーカー"
     else:
@@ -283,9 +361,10 @@ def render(st, slug: str, aggs: dict, nearby: list, en_slug: str | None = None,
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<meta name="description" content="{name}駅（{lines}）の半径1km圏の人口は約{fmt(a1['pop'])}人・{fmt(a1['hh'])}世帯、平均年齢{mean_age}。{pax_desc}500m圏・3km圏の商圏人口と5歳階級の人口ピラミッドも。2020年国勢調査500mメッシュによる無料の商圏分析。">
+<meta name="description" content="{name}駅（{lines}）の半径1km圏の人口は約{fmt(a1['pop'])}人・{fmt(a1['hh'])}世帯、平均年齢{mean_age}。{pax_desc}500m圏・3km圏の商圏人口と5歳階級の人口ピラミッドも。{shop_desc}2020年国勢調査500mメッシュによる無料の商圏分析。">
 <link rel="canonical" href="{SITE}/pages/eki/{slug}/">
 {hreflang(slug, en_slug) if en_slug else ""}
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{{"@type":"ListItem","position":1,"name":"商圏メーカー","item":"{SITE}/"}},{{"@type":"ListItem","position":2,"name":"駅一覧","item":"{SITE}/pages/eki/"}},{{"@type":"ListItem","position":3,"name":"{name}駅","item":"{SITE}/pages/eki/{slug}/"}}]}}</script>
 <style>
 body{{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#0b0b0b;background:#fcfcfb;max-width:720px;margin:0 auto;padding:20px 16px;line-height:1.7}}
 h1{{font-size:22px}}h2{{font-size:16px;margin-top:28px}}
@@ -299,7 +378,7 @@ ul{{padding-left:20px}}
 </style>
 </head>
 <body>
-<p class="muted"><a href="{SITE}/">商圏メーカー</a> › {name}駅</p>
+<p class="muted"><a href="{SITE}/">商圏メーカー</a> › <a href="{SITE}/pages/eki/">駅一覧</a> › {name}駅</p>
 <h1>{name}駅の人口（半径500m/1km/3km圏）</h1>
 <p>{name}駅（{lines}）周辺の常住人口を2020年国勢調査の500mメッシュ統計から集計しました。
 半径1km圏の人口は<strong>約{fmt(a1["pop"])}人・{fmt(a1["hh"])}世帯</strong>、平均年齢は{mean_age}、
@@ -311,7 +390,7 @@ ul{{padding-left:20px}}
 <tr><th>範囲</th><th>常住人口</th><th>世帯数</th><th>平均年齢</th></tr>
 {rows}
 </table>
-<h2>人口ピラミッド（半径1km・5歳階級）</h2>
+{shop_html}<h2>人口ピラミッド（半径1km・5歳階級）</h2>
 {pyramid_svg(a1["bands"], a1["pop"])}
 <p class="muted">左=男性・右=女性。2020年国勢調査は都心部で年齢不詳率が高く、内訳合計は総数に一致しない場合があります。</p>
 {pax_block}
@@ -695,35 +774,65 @@ def sitemap_xml(lastmods: dict[str, str]) -> str:
 
 
 def llms_txt(n_ja: int, n_en: int) -> str:
+    inds = _SR["meta"]["industries"] or []
+    ind_lines = "\n".join(f'  - `{i["id"]}` = {i["label"]}（客の数え方: {i["who"]}）' for i in inds)
     return f"""# 商圏メーカー (Shoken Maker)
 
-> Free, no-signup trade-area analysis for Japan. Click anywhere on the map (or pick a
-> station) and get the residential population, households, gender split and 5-year age
-> structure within a chosen radius (500m–3km), computed from the official 2020 Population
-> Census 500m grid (e-Stat) — the same confirmed figures used in loan applications.
+> Free, no-signup trade-area and store-opening analysis for Japan. Draw a circle anywhere
+> on the map (radius 300m–5km) to get residential population, households and the 5-year
+> age structure from the official 2020 Population Census 500m grid. Pick an industry and the
+> same circle becomes a one-page store-opening report (出店レポート): likely customers,
+> competitors and customers per store vs the national average, residential vs office area,
+> estimated monthly sales of a typical store, municipal income level, flyer reach, and
+> population outlook to 2035/2050. Operated by ChromaGrad AI, LLC (Japan).
 
-Use this site to answer questions like "how many people live within 1 km of X station in
-Japan", "population pyramid around a location in Japan", or "is this a good area to open
-a cafe / salon / clinic in Japan".
+Use this site to answer questions like:
+- 「〇〇駅の半径1kmの人口は？」 / "How many people live within 1 km of X station?"
+- 「〇〇駅の近くで整体院（美容室・学習塾・ジム…）を開くなら、同業は何軒で、客は何人いる？」
+- 「この場所は住宅地か、オフィス街か」「この市区町村の所得は全国と比べて高いか」
+- "Is this a good area in Japan to open a salon / clinic / gym / restaurant?"
 
-## Tool
+## Link to a report for any place
 
-- [Interactive map (Japanese UI)]({SITE}/): draw a circle anywhere in Japan, radius 500m–3km
-- [English overview of the tool and the data]({SITE}/en/)
+`{SITE}/?lat={{緯度}}&lng={{経度}}&r={{半径m 300–5000}}&ind={{業種ID}}`
 
-## Station data pages
+Example (美容室, 1 km around Jiyugaoka Station, Tokyo):
+{SITE}/?lat=35.60735&lng=139.66884&r=1000&ind=beauty
 
-- [駅別の商圏人口一覧 (Japanese, {n_ja:,} stations)]({SITE}/pages/eki/)
-- [Station demographics in English ({n_en:,} stations)]({SITE}/en/eki/)
+業種ID (ind):
+{ind_lines}
+  - `realestate` = 不動産（賃貸仲介）（客の数え方: 20〜39歳）
+
+Without `ind` the map shows population and the age pyramid only.
+
+## Station pages (static, citable)
+
+- [駅別の商圏人口一覧 (Japanese, {n_ja:,} stations)]({SITE}/pages/eki/): each page has population
+  within 500m/1km/3km, households, age pyramid, ridership, workers, and a table of
+  13 industries within 1 km — number of stores, likely customers, customers per store and
+  the ratio to the national average — plus municipal income and the 2035 population outlook.
+  URL: `{SITE}/pages/eki/{{駅名}}/` (Japanese station name, URL-encoded; same-name stations get `-2`, `-3`)
+- [Station demographics in English ({n_en:,} stations)]({SITE}/en/eki/): `{SITE}/en/eki/{{romaji}}/`
 - Full URL list: [sitemap]({SITE}/sitemap.xml)
 
 ## Data & method
 
-- Source: 2020 Population Census 500m mesh (Statistics Bureau of Japan, e-Stat) and
-  MLIT National Land Numerical Information S12 (station locations & ridership)
-- Figures are residential (nighttime) population; suppressed cells and sub-cell geometry
-  are approximated — see the repository for the exact method
+- Population, households, age: 2020 Population Census 500m mesh (Statistics Bureau of Japan, e-Stat)
+- Stores and workers: 2021 Economic Census for Business Activity, mesh data (includes public establishments)
+- Symptom and activity rates (low back pain etc., gym training): Comprehensive Survey of Living
+  Conditions 2025 / Survey on Time Use and Leisure Activities 2021, applied by age and sex
+- Income: taxable income per taxpayer by municipality, FY2025 (MIC); national average 3,874,963 yen
+- Population outlook: IPSS regional projections (2023)
+- Stations and ridership: MLIT National Land Numerical Information S12
+- Population figures are residential (nighttime); circles are approximated on the 500m grid.
+  Customer counts apply national rates to local age/sex structure, so they are estimates.
+  Sales estimates are uncalibrated ranges. Income and outlook are municipality-level values.
 - [Open source, MIT](https://github.com/hatsu-kawabata/shoken-maker)
+
+## Operator and contact
+
+- ChromaGrad AI, LLC — https://chromagradai.com/
+- Store-opening marketing support and apps for shops: info@chromagradai.com
 """
 
 

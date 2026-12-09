@@ -1,29 +1,69 @@
 # 商圏メーカー (Shoken Maker)
 
-> Free, no-signup trade-area analysis for Japan. Click anywhere on the map (or pick a
-> station) and get the residential population, households, gender split and 5-year age
-> structure within a chosen radius (500m–3km), computed from the official 2020 Population
-> Census 500m grid (e-Stat) — the same confirmed figures used in loan applications.
+> Free, no-signup trade-area and store-opening analysis for Japan. Draw a circle anywhere
+> on the map (radius 300m–5km) to get residential population, households and the 5-year
+> age structure from the official 2020 Population Census 500m grid. Pick an industry and the
+> same circle becomes a one-page store-opening report (出店レポート): likely customers,
+> competitors and customers per store vs the national average, residential vs office area,
+> estimated monthly sales of a typical store, municipal income level, flyer reach, and
+> population outlook to 2035/2050. Operated by ChromaGrad AI, LLC (Japan).
 
-Use this site to answer questions like "how many people live within 1 km of X station in
-Japan", "population pyramid around a location in Japan", or "is this a good area to open
-a cafe / salon / clinic in Japan".
+Use this site to answer questions like:
+- 「〇〇駅の半径1kmの人口は？」 / "How many people live within 1 km of X station?"
+- 「〇〇駅の近くで整体院（美容室・学習塾・ジム…）を開くなら、同業は何軒で、客は何人いる？」
+- 「この場所は住宅地か、オフィス街か」「この市区町村の所得は全国と比べて高いか」
+- "Is this a good area in Japan to open a salon / clinic / gym / restaurant?"
 
-## Tool
+## Link to a report for any place
 
-- [Interactive map (Japanese UI)](https://shoken-maker.vercel.app/): draw a circle anywhere in Japan, radius 500m–3km
-- [English overview of the tool and the data](https://shoken-maker.vercel.app/en/)
+`https://shoken-maker.vercel.app/?lat={緯度}&lng={経度}&r={半径m 300–5000}&ind={業種ID}`
 
-## Station data pages
+Example (美容室, 1 km around Jiyugaoka Station, Tokyo):
+https://shoken-maker.vercel.app/?lat=35.60735&lng=139.66884&r=1000&ind=beauty
 
-- [駅別の商圏人口一覧 (Japanese, 1,995 stations)](https://shoken-maker.vercel.app/pages/eki/)
-- [Station demographics in English (1,979 stations)](https://shoken-maker.vercel.app/en/eki/)
+業種ID (ind):
+  - `therapy` = 整骨院・接骨院・整体・鍼灸（客の数え方: 腰痛を自覚している人）
+  - `fitness` = フィットネスジム（客の数え方: 器具を使ったトレーニングをする人）
+  - `food` = 飲食店（客の数え方: その場にいる人（住む人＋働く人））
+  - `takeout` = テイクアウト・持ち帰り（客の数え方: その場にいる人（住む人＋働く人））
+  - `beauty` = 美容室・理容室（客の数え方: 15〜64歳）
+  - `cram` = 学習塾（客の数え方: 10〜19歳）
+  - `daycare` = 保育・幼児教育（客の数え方: 0〜4歳）
+  - `clinic` = 内科などの診療所（客の数え方: 65歳以上）
+  - `dental` = 歯科医院（客の数え方: 住んでいる人）
+  - `nursing` = 介護施設（有料老人ホーム）（客の数え方: 75歳以上）
+  - `homecare` = 訪問介護（客の数え方: 75歳以上）
+  - `supermkt` = 食品スーパー（客の数え方: 世帯）
+  - `drugstore` = ドラッグストア（客の数え方: 住んでいる人）
+  - `realestate` = 不動産（賃貸仲介）（客の数え方: 20〜39歳）
+
+Without `ind` the map shows population and the age pyramid only.
+
+## Station pages (static, citable)
+
+- [駅別の商圏人口一覧 (Japanese, 1,995 stations)](https://shoken-maker.vercel.app/pages/eki/): each page has population
+  within 500m/1km/3km, households, age pyramid, ridership, workers, and a table of
+  13 industries within 1 km — number of stores, likely customers, customers per store and
+  the ratio to the national average — plus municipal income and the 2035 population outlook.
+  URL: `https://shoken-maker.vercel.app/pages/eki/{駅名}/` (Japanese station name, URL-encoded; same-name stations get `-2`, `-3`)
+- [Station demographics in English (1,979 stations)](https://shoken-maker.vercel.app/en/eki/): `https://shoken-maker.vercel.app/en/eki/{romaji}/`
 - Full URL list: [sitemap](https://shoken-maker.vercel.app/sitemap.xml)
 
 ## Data & method
 
-- Source: 2020 Population Census 500m mesh (Statistics Bureau of Japan, e-Stat) and
-  MLIT National Land Numerical Information S12 (station locations & ridership)
-- Figures are residential (nighttime) population; suppressed cells and sub-cell geometry
-  are approximated — see the repository for the exact method
+- Population, households, age: 2020 Population Census 500m mesh (Statistics Bureau of Japan, e-Stat)
+- Stores and workers: 2021 Economic Census for Business Activity, mesh data (includes public establishments)
+- Symptom and activity rates (low back pain etc., gym training): Comprehensive Survey of Living
+  Conditions 2025 / Survey on Time Use and Leisure Activities 2021, applied by age and sex
+- Income: taxable income per taxpayer by municipality, FY2025 (MIC); national average 3,874,963 yen
+- Population outlook: IPSS regional projections (2023)
+- Stations and ridership: MLIT National Land Numerical Information S12
+- Population figures are residential (nighttime); circles are approximated on the 500m grid.
+  Customer counts apply national rates to local age/sex structure, so they are estimates.
+  Sales estimates are uncalibrated ranges. Income and outlook are municipality-level values.
 - [Open source, MIT](https://github.com/hatsu-kawabata/shoken-maker)
+
+## Operator and contact
+
+- ChromaGrad AI, LLC — https://chromagradai.com/
+- Store-opening marketing support and apps for shops: info@chromagradai.com

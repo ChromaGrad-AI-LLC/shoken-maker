@@ -5,14 +5,15 @@
 <meta name="google-site-verification" content="WHdM_8N2KDGMP8D0JwUINu-cGXfx3Q-kjnquwKnuR_Y">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://shoken-maker.vercel.app/">
-<title>商圏メーカー — 地図に円を描くと人口がわかる</title>
-<meta name="description" content="地図をクリックして円を描くだけで、商圏内の人口・世帯数・年齢構成・人口ピラミッドがその場でわかる無料ツール。登録不要。2020年国勢調査500mメッシュ対応・全国版。">
-<meta property="og:title" content="商圏メーカー — 地図に円を描くと人口がわかる">
-<meta property="og:description" content="出店検討・チラシ配布圏に。円を描くだけで商圏人口・年齢構成・人口ピラミッドが出る無料ツール（登録不要・全国対応）">
+<title>商圏メーカー — 地図に円を描く無料の商圏分析（人口・同業・出店レポート）</title>
+<meta name="description" content="地図に円を描くだけで、商圏内の人口・世帯数・年齢構成がその場でわかる無料ツール。業種を選ぶと、客になりそうな人の数・同業の店の数と全国比・推定月商・所得・チラシの反響・将来人口を1枚の出店レポートに。登録不要・全国対応。">
+<meta property="og:title" content="商圏メーカー — 地図に円を描く無料の商圏分析">
+<meta property="og:description" content="円を描くだけで商圏人口と年齢構成。業種を選ぶと同業の数・客の数・推定月商まで出る出店レポートに（無料・登録不要・全国対応）">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://shoken-maker.vercel.app/">
 <meta property="og:image" content="https://shoken-maker.vercel.app/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "@id": "https://shoken-maker.vercel.app/#app", "name": "商圏メーカー", "alternateName": "Shoken Maker", "url": "https://shoken-maker.vercel.app/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "inLanguage": "ja", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}, "description": "地図に円を描くと、円の中の人口・世帯数・年齢構成を2020年国勢調査500mメッシュから集計する。業種を選ぶと、客になりそうな人の数、同業の店の数と1軒あたりの人数の全国比、推定月商、市区町村の所得、チラシの反響、将来人口を1枚の出店レポートにまとめる。", "publisher": {"@id": "https://chromagradai.com/#org"}}, {"@type": "Organization", "@id": "https://chromagradai.com/#org", "name": "ChromaGrad AI, LLC", "url": "https://chromagradai.com/", "email": "info@chromagradai.com"}]}</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -97,6 +98,21 @@
         <a class="cta" href="mailto:info@chromagradai.com?subject=%E5%95%86%E5%9C%8F%E3%83%A1%E3%83%BC%E3%82%AB%E3%83%BC%E3%81%8B%E3%82%89%E7%9B%B8%E8%AB%87">ChromaGrad AI に相談する →</a>
       </div>
     </div>
+    <details class="about">
+      <summary>商圏メーカーでわかること</summary>
+      <p>地図をクリックすると、その点を中心にした円（半径300m〜5km）の中の人口・世帯数・男女別・5歳階級の年齢構成を、2020年国勢調査の500mメッシュから集計します。</p>
+      <p>業種（整骨院・整体、フィットネスジム、飲食店、美容室、学習塾、保育、診療所、歯科、介護、スーパー、ドラッグストアなど）を選ぶと、同じ円が出店レポートになります。</p>
+      <ul>
+        <li>客になりそうな人は何人いるか（腰痛を自覚している人・10代・世帯など、業種ごとの数え方で推定）</li>
+        <li>同業の店は何軒あるか、1軒あたりの人数は全国平均の何倍か（経済センサス2021）</li>
+        <li>住宅地か、勤め先の街か（住む人と働く人の比）</li>
+        <li>同じ規模の店の月商の目安</li>
+        <li>市区町村の1人あたり課税対象所得と全国比</li>
+        <li>チラシを全世帯に配ったときの部数・費用・反響の見込み</li>
+        <li>2035年・2050年の人口の見込み（国立社会保障・人口問題研究所）</li>
+      </ul>
+      <p>駅ごとの数字は<a href="pages/eki/">駅別データ一覧</a>（約2,000駅）でも読めます。</p>
+    </details>
     <footer class="src">
       出典: 総務省統計局「令和2年国勢調査」500mメッシュ統計、総務省・経済産業省「令和3年経済センサス-活動調査」（e-Stat 統計GIS）ほか、レポート末尾の統計を加工して作成。
       秘匿・合算処理のため境界付近は概算値。
