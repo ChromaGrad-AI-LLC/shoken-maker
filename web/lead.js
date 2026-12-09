@@ -1,7 +1,7 @@
 // 出店レポートの「PDF をメールで受け取る」と、表示・申し込みの計測。
 // 受け口は Apps Script のウェブアプリ（gas/Code.gs）。LEAD_ENDPOINT が空のあいだは欄を出さず、何も送らない。
 // 測るもの: 表示（レポートが出たセッション）→ 入力欄を触った → 申し込み。割合はスプレッドシートの「集計」で読む。
-export const LEAD_ENDPOINT = "";
+export const LEAD_ENDPOINT = "https://script.google.com/macros/s/AKfycbzU3AZyHpFHfamNzKBgeqKKJkH6biK2PT30vwRFgM0jjU2S0MTQMOCI_Ji8FUpS9YOo/exec";
 
 const sid = (() => {
   const make = () => Math.random().toString(36).slice(2, 12);
@@ -13,10 +13,11 @@ const sid = (() => {
     return make();
   }
 })();
-const isTest = new URLSearchParams(location.search).has("leadtest");
+// 試し（?leadtest）と手元（localhost）の表示は数えない。申し込みはテスト行として記録する
+const isTest = new URLSearchParams(location.search).has("leadtest") || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 function post(obj) {
-  if (!LEAD_ENDPOINT) return Promise.resolve();
+  if (!LEAD_ENDPOINT || (isTest && obj.type !== "lead")) return Promise.resolve();
   // 応答は読まない（別オリジンへの no-cors）。text/plain にしてプリフライトを起こさない
   return fetch(LEAD_ENDPOINT, {
     method: "POST", mode: "no-cors", keepalive: true,
@@ -75,6 +76,8 @@ export function setupLeadForm(getCtx) {
     const placeEl = report.querySelector(".rp-place");
     const place = placeEl ? placeEl.textContent.split("・")[0].trim() : "";
     btn.disabled = true;
+    msg.hidden = false;
+    msg.textContent = "PDF を作って送っています…（10秒ほど）";
     await post({
       type: "lead", ...c, place, email: email.value.trim(), timing: timing.value,
       consent: consent.checked, hp: hp.value, html: report.innerHTML, test: isTest,
