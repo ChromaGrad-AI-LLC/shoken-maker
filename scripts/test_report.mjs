@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { meshCentroid, primaryMeshesInBBox, circleBBox, aggregateCircle } from "../web/mesh.js";
 import {
   V2_INDUSTRIES, LEGACY_IDS, v2ById, aggregateVec, demandCount, competition, townType,
-  muniRow, income, future, approx, ageScale,
+  muniRow, income, future, approx, ageScale, readFuture,
 } from "../web/report.js";
 import { diagnose } from "../web/estimate.js";
 
@@ -72,6 +72,9 @@ check("所得の比", Math.abs(income(row, muni.national).ratio - 4 / 3.5) < 1e-
 check("将来の比", Math.abs(future(row).r2035 - 0.9) < 1e-9);
 check("65歳以上は%から0〜1へ（区は市の値）", Math.abs(future(row).old2020 - 0.25) < 1e-9, `${future(row).old2020}`);
 check("無いコードは null", muniRow(muni, "99999") === null);
+check("2050年の65歳以上も0〜1へ", Math.abs(future(row).old2050 - 0.35) < 1e-9, `${future(row).old2050}`);
+check("読みに2050年の65歳以上が入る", readFuture(future(row)).includes("2050年には住む人の35%が65歳以上"), readFuture(future(row)));
+check("2050が無ければ従来の読み", readFuture({ r2035: 0.95, old2020: 0.2, old2050: null }).includes("客層の高齢化"));
 
 // 5. 表記
 check("概数 万", approx(12345) === "1.2万", approx(12345));
@@ -114,6 +117,12 @@ if (existsSync(join(ROOT, "web/data2/muni.json"))) {
   check("政令市の区は市の所得を引く", r2 && r2.incomePer > 0 && r2.incomeFrom === "横浜市", r2 && r2.incomeFrom);
   check("先頭0のコード(札幌市中央区)", r3 && r3.name === "札幌市中央区");
   check("全国の所得がある", mj.national.incomePer > 3e6, `${mj.national.incomePer}`);
+  const f1 = future(r1);
+  check("みよし市の65歳以上 2020→2050 が入っている", f1.old2020 > 0.1 && f1.old2050 > f1.old2020, `${f1.old2020}→${f1.old2050}`);
+  check("全国の65歳以上 2050 は社人研の全国推計 37.1%", mj.national.old65_2050 === 37.1, `${mj.national.old65_2050}`);
+  const tenryu = muniRow(mj, "22140"), chuo = muniRow(mj, "22138");
+  check("浜松市天竜区は旧天竜区の値", tenryu.old65["2050"] > 0.5, `${tenryu.old65["2050"]}`);
+  check("浜松市中央区は市の値", Math.abs(chuo.old65["2050"] - mj.muni["22130"].old65["2050"] / 100) < 1e-9, `${chuo.old65["2050"]}`);
 }
 
 console.log(fails === 0 ? "\nALL OK" : `\n${fails} NG`);

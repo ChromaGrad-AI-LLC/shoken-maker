@@ -69,7 +69,7 @@ for (const [idx, s] of stations.entries()) {
     m = {
       code: row.code, name: row.name, pref: row.pref,
       incomePer: inc?.per ?? null, incomeRatio: inc?.ratio ?? null, incomeFrom: inc?.from ?? null,
-      r2035: fut?.r2035 ?? null, r2050: fut?.r2050 ?? null, old2020: fut?.old2020 ?? null,
+      r2035: fut?.r2035 ?? null, r2050: fut?.r2050 ?? null, old2020: fut?.old2020 ?? null, old2050: fut?.old2050 ?? null,
     };
   }
   out[`${s.n}|${s.la}|${s.lo}`] = { pop: agg.pop, allEmp, town, ind, muni: m };
@@ -80,6 +80,7 @@ const meta = {
   radius: R,
   industries: INDS.map((i) => ({ id: i.id, label: i.label, short: i.short, who: i.demand.who })),
   note: "web/report.js の demandCount/competition と同じ計算。est=経済センサス2021の事業所数（公営含む）",
+  national: { old65_2020: muni.national.old65_2020 ?? null, old65_2050: muni.national.old65_2050 ?? null },
 };
 writeFileSync(join(ROOT, "scripts/out/station_report.json"), JSON.stringify({ meta, stations: out }));
 console.log(`stations ${Object.keys(out).length}  with muni ${nMuni}`);

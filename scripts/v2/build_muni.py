@@ -5,9 +5,11 @@ Inputs (all paths given as arguments; downloads are read as data only):
   --pop      e-Stat 社会・人口統計体系 市区町村 0000020101 JSON (A1101,A1303,A1419,A1910xx)
   --age      e-Stat 0000020101 JSON (A1301,A1302) for the age-known denominator
   --pref     e-Stat 社会・人口統計体系 都道府県 0000010101 JSON (national and Fukushima totals)
+  --ipss     社人研 令和5年推計 全都道府県・市区町村別の男女・年齢（5歳）階級別の推計結果 (suikei_kekka.xlsx)
+             → old65/old75 の 2020 と 2050（同じ表の総数を分母にする。2020 は推計の基準人口＝国勢調査）
   --out      output JSON path
 
-usage: python3 -I build_muni.py --income F --pop F --age F --pref F --out F
+usage: python3 -I build_muni.py --income F --pop F --age F --pref F --ipss F --out F
 """
 import argparse
 import json
@@ -21,6 +23,7 @@ YEARS = ["2020", "2030", "2035", "2040", "2045", "2050"]
 INCOME_URL = "https://www.soumu.go.jp/main_sosiki/jichi_zeisei/czaisei/czaisei_seido/ichiran09_25.html"
 INCOME_FILE_URL = "https://www.soumu.go.jp/main_sosiki/jichi_zeisei/czaisei/czaisei_seido/xls/J51-25-b.xlsx"
 IPSS_URL = "https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/t-page.asp"
+IPSS_FILE_URL = "https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/3kekka/suikei_kekka.xlsx"
 ESTAT_URL = "https://www.e-stat.go.jp/stat-search/database?statdisp_id=0000020101"
 
 # 浜松市は2024-01-01に7区→3区へ再編。推計（2023年12月公表）は旧7区で出ている。
@@ -79,6 +82,38 @@ def load_estat(path):
     return areas, vals
 
 
+def load_ipss(path):
+    """社人研の年齢別推計表 → {5桁コード: {"kind", "name", 年: {"tot", "o65", "o75"}}}（2020 と 2050 だけ）"""
+    import openpyxl
+    wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    ws = wb.worksheets[0]
+    rows = ws.iter_rows(values_only=True)
+    head = None
+    for r in rows:
+        if r and r[0] == "コード":
+            next_r = next(rows)  # 2行目に年齢階級の見出し
+            head = list(next_r)
+            break
+    assert head, "header row not found"
+    i_tot = head.index("計")
+    i65 = head.index("65～69歳")
+    i75 = head.index("75～79歳")
+    i_last = head.index("95歳～")
+    assert i_tot < i65 < i75 < i_last
+    out = {}
+    for r in rows:
+        if not r or r[0] is None or r[4] not in ("2020年", "2050年"):
+            continue
+        code = str(int(r[0])).zfill(5)
+        y = r[4][:4]
+        bands = r[i_tot + 1:i_last + 1]
+        tot = r[i_tot]
+        assert abs(sum(bands) - tot) <= 2, (code, y, sum(bands), tot)  # 年齢不詳なし（基準人口は不詳補完値）
+        o = out.setdefault(code, {"kind": str(r[1]), "name": r[3] or r[2]})
+        o[y] = {"tot": tot, "o65": sum(r[i65:i_last + 1]), "o75": sum(r[i75:i_last + 1])}
+    return out
+
+
 def pct(num, den):
     if num is None or not den:
         return None
@@ -87,7 +122,7 @@ def pct(num, den):
 
 def main():
     ap = argparse.ArgumentParser()
-    for k in ("income", "pop", "age", "pref", "out"):
+    for k in ("income", "pop", "age", "pref", "ipss", "out"):
         ap.add_argument("--" + k, required=True)
     a = ap.parse_args()
 
@@ -96,6 +131,7 @@ def main():
     _, agevals = load_estat(a.age)
     vals.update(agevals)
     _, prefvals = load_estat(a.pref)
+    ipss = load_ipss(a.ipss)
 
     def v(code, cat, t):
         return vals.get((code, cat, t))
@@ -113,6 +149,7 @@ def main():
     targets.sort()
 
     fukushima_missing = []
+    missing_age = []
     muni = {}
     for code in targets:
         ar = areas[code]
@@ -141,8 +178,17 @@ def main():
                 row["pop"][y] = v(src, c, PROJ_TIME)
             known = [v(src, c, CENSUS_TIME) for c in ("A1301", "A1302", "A1303")]
             den = sum(known) if all(x is not None for x in known) else None
-            row["old65"]["2020"] = pct(v(src, "A1303", CENSUS_TIME), den)
-            row["old75"]["2020"] = pct(v(src, "A1419", CENSUS_TIME), den)
+            ip = ipss.get(src)
+            if ip and "2020" in ip:
+                for y in ("2020", "2050"):
+                    if y in ip:
+                        row["old65"][y] = pct(ip[y]["o65"], ip[y]["tot"])
+                        row["old75"][y] = pct(ip[y]["o75"], ip[y]["tot"])
+            else:
+                # 年齢別推計の無いところ（浜通り13市町村）は 2020 だけ国勢調査の年齢既知人口から
+                row["old65"]["2020"] = pct(v(src, "A1303", CENSUS_TIME), den)
+                row["old75"]["2020"] = pct(v(src, "A1419", CENSUS_TIME), den)
+                missing_age.append(code)
             if pref == "福島県" and row["pop"]["2050"] is None:
                 fukushima_missing.append(code)
                 note = "社人研 令和5年推計は浜通り13市町村を一括推計（市町村別の推計値なし）。2020は国勢調査。一括値は meta.projection.groups.hamadori13"
@@ -168,6 +214,9 @@ def main():
         pref_total = prefvals.get(("07000", c, PROJ_TIME))
         others = sum(muni[o]["pop"][y] for o in fk_others)
         group["pop"][y] = pref_total - others if pref_total is not None else None
+    hm = next((c for c, o in ipss.items() if o["kind"] == "9"), None)
+    if hm:
+        group["old65"] = {y: pct(ipss[hm][y]["o65"], ipss[hm][y]["tot"]) for y in ("2020", "2050")}
     group["method"] = ("2020は13市町村の国勢調査の和。2030以降は社会・人口統計体系の福島県計から県内他46市町村の和を引いた導出値"
                        "（福島県計の2050年は 1,247,000 と切りのよい値で、丸め値なら±500人の誤差を含む。全国計 104,686,386 との和は一致）")
 
@@ -179,9 +228,13 @@ def main():
         "taxableIncomeTotal_k": tot_inc, "taxpayersTotal": tot_n,
         "pop2020": prefvals.get(("00000", "A1101", CENSUS_TIME)),
         "pop2050": prefvals.get(("00000", "A191007", PROJ_TIME)),
-        "old65_2020": pct(prefvals.get(("00000", "A1303", CENSUS_TIME)),
-                          sum(prefvals.get(("00000", c, CENSUS_TIME)) for c in ("A1301", "A1302", "A1303"))),
     }
+    prefs = [o for o in ipss.values() if o["kind"] == "a"]
+    assert len(prefs) == 47, len(prefs)
+    for y in ("2020", "2050"):
+        tot = sum(o[y]["tot"] for o in prefs)
+        national["old65_" + y] = pct(sum(o[y]["o65"] for o in prefs), tot)
+        national["old75_" + y] = pct(sum(o[y]["o75"] for o in prefs), tot)
 
     meta = {
         "income": {
@@ -197,7 +250,11 @@ def main():
             "via": "e-Stat 社会・人口統計体系 市区町村データ 0000020101（A191003〜A191007 将来推計人口、調査年『2023年度』）",
             "viaUrl": ESTAT_URL,
             "pop2020": "2020 は令和2年国勢調査の総人口（推計の基準人口と同じ値）",
-            "old65": "old65/old75 は %（小数1桁）。2020 は国勢調査の年齢既知人口を分母にした値。2050 は年齢別の推計表（社人研サイト）を取得できず null",
+            "old65": ("old65/old75 は %（小数1桁）。2020・2050 とも社人研の年齢別推計表（suikei_kekka.xlsx）の総数を分母にした値。"
+                      "2020 は推計の基準人口（国勢調査の年齢不詳を補完した値）なので、年齢既知人口を分母にした割合とは少し違う。"
+                      "年齢別推計の無い浜通り13市町村は 2020 だけ国勢調査の年齢既知人口から出し、2050 は null（一括値は groups.hamadori13.old65）。"
+                      "national の old65_* は47都道府県の和から出した値"),
+            "ageFile": IPSS_FILE_URL,
             "groups": {"hamadori13": group},
             "notes": [
                 "福島県の浜通り13市町村（いわき市・相馬市・南相馬市・広野町・楢葉町・富岡町・川内村・大熊町・双葉町・浪江町・葛尾村・新地町・飯舘村）は一括推計のため市町村別の2030〜2050は null",
@@ -206,13 +263,14 @@ def main():
         },
         "muniCdFormat": "国土地理院逆ジオコーダの muniCd は5桁の文字列（先頭ゼロ保持、例 01101）でチェックディジットなし、政令市は区コード（例 14101 横浜市鶴見区）、東京23区は区コード（131xx）、浜松市は再編後の新区コード（22138〜22140）を返す。この JSON のキーも同じ5桁",
         "geocoderNote": "同じ地点でも空の {} が返ることがあった（2026-12-07、数秒おきの再試行で取れた）。フロントは {} なら再試行する",
-        "builtFrom": ["J51-25-b.xlsx", "e-Stat 0000020101", "e-Stat 0000010101"],
+        "builtFrom": ["J51-25-b.xlsx", "e-Stat 0000020101", "e-Stat 0000010101", "社人研 suikei_kekka.xlsx"],
     }
 
     out = {"meta": meta, "national": national, "muni": muni}
     with open(a.out, "w") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print("muni rows:", len(muni), "income rows:", len(income), "fiscalYear:", fy, file=sys.stderr)
+    print("no age projection (2020 from census):", len(missing_age), missing_age, file=sys.stderr)
 
 
 if __name__ == "__main__":

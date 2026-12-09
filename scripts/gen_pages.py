@@ -34,13 +34,18 @@ SITE = "https://shoken-maker.vercel.app"
 # S4需要計器(scheme_funnel.md): 個別分析の事前登録フォーム。裏のサービスは未実装=純粋な需要温度計
 # 日英で別フォーム=セグメント別のS4信号(実験01b)
 FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSeD1Kkc6iHgvICicMsXude3PE27iuOfWPCvRTtfJeHEr2S9JA/viewform"
-EN_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSeKpROMSuAETstOQ4To5JsIJ17XZnFKTP0l522PrBbISxDLSg/viewform"
 # 運営と相談の入口（2026-12-09 決定: 商圏メーカーは ChromaGrad AI の集客・アプリ相談の入口に置く）
 OPERATOR_URL = "https://chromagradai.com/"
 OPERATOR_EN_URL = "https://chromagradai.com/english"
 CONSULT_MAIL = "info@chromagradai.com"
 OPERATOR_JA = f'運営 <a href="{OPERATOR_URL}">ChromaGrad AI</a>'
 OPERATOR_EN = f'Operated by <a href="{OPERATOR_EN_URL}">ChromaGrad AI</a>'
+
+
+def consult_href_en(topic: str) -> str:
+    """英語面の相談メールのリンク。件名は英語で、入口を括弧に入れる。"""
+    from urllib.parse import quote
+    return f"mailto:{CONSULT_MAIL}?subject=" + quote(f"Shoken Maker inquiry ({topic})")
 
 
 def consult_href(topic: str) -> str:
@@ -274,7 +279,10 @@ def shop_section(st) -> tuple[str, str]:
             bits.append(f'{m["pref"]}{m["name"]}の1人あたり課税対象所得は約{m["incomePer"] / 1e4:,.0f}万円で、'
                         f'全国の{m["incomeRatio"]:.2f}倍です（{src}総務省「市町村税課税状況等の調」2025年度）。')
         if m.get("r2035"):
-            bits.append(f'人口は2035年に2020年の{m["r2035"] * 100:.0f}%になる見込みです'
+            n50 = (_SR["meta"].get("national") or {}).get("old65_2050")
+            old = (f'、2050年には65歳以上が{m["old2050"] * 100:.0f}%'
+                   + (f'（全国{n50:.0f}%）' if n50 else '') + 'になる') if m.get("old2050") else ''
+            bits.append(f'人口は2035年に2020年の{m["r2035"] * 100:.0f}%になり{old}見込みです'
                         f'（国立社会保障・人口問題研究所 令和5年推計）。')
         if bits:
             muni_p = f'<p>{"".join(bits)}</p>\n'
@@ -503,8 +511,8 @@ the average age is {mean_age}, and {senior_pct:.1f}% of residents are 65 or olde
 <ul>{near_links}</ul>
 <div style="border:1px solid #e1e0d9;border-radius:10px;padding:14px 16px;margin:24px 0;background:#fff">
 <p style="margin:0 0 6px"><strong>📋 Planning to open a business near {name} Station?</strong></p>
-<p style="margin:0 0 10px;font-size:14px">We're preparing custom trade-area reports for opening a business in Japan — demographics and market context around your target location. Join the free early-access list (about 1 minute).</p>
-<a class="cta" style="margin:0" href="{EN_FORM_URL}">Join the early-access list →</a>
+<p style="margin:0 0 10px;font-size:14px">ChromaGrad AI, the company behind Shoken Maker, can help you work out how to attract customers at this location — local marketing, and apps for your shop. Write to us in English or Japanese.</p>
+<a class="cta" style="margin:0" href="{consult_href_en(name + ' Station')}">Contact ChromaGrad AI →</a>
 </div>
 <p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and MLIT station ridership data (S12). Figures are approximate residential (nighttime) population. <a href="https://github.com/hatsu-kawabata/shoken-maker">Open source (MIT)</a> · {OPERATOR_EN}</p>
 {ANALYTICS}
@@ -729,10 +737,10 @@ country, and it is free to redistribute with attribution — which is why this s
 open source.</p>
 <div style="border:1px solid #e1e0d9;border-radius:10px;padding:14px 16px;margin:24px 0;background:#fff">
 <p style="margin:0 0 6px"><strong>📋 Opening a business in Japan?</strong></p>
-<p style="margin:0 0 10px;font-size:14px">We're preparing custom trade-area reports — demographics
-and market context around a specific location you're considering. Join the free early-access list
-(about 1 minute).</p>
-<a class="cta" style="margin:0" href="{EN_FORM_URL}">Join the early-access list →</a>
+<p style="margin:0 0 10px;font-size:14px">ChromaGrad AI, the company behind Shoken Maker, can help
+you work out how to attract customers at the location you're considering — local marketing, and
+apps for your shop. Write to us in English or Japanese.</p>
+<a class="cta" style="margin:0" href="{consult_href_en('English site')}">Contact ChromaGrad AI →</a>
 </div>
 <p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and
 MLIT National Land Numerical Information S12 (station locations &amp; ridership). Processed and

@@ -80,6 +80,14 @@ const times = (x) => `${x.toFixed(2)}倍`;
 const badge = (basis) => (basis ? `<span class="basis basis-${basis}">${BASIS_LABEL[basis]}</span>` : "");
 const span = (lo, hi) => (Math.round(lo) === Math.round(hi) ? `約${fmt(lo)}` : `${fmt(lo)}〜${fmt(hi)}`);
 const pctSpan = (lo, hi) => (lo === hi ? `${lo}%前後` : `${lo}〜${hi}%`);
+/** 65歳以上の割合: 「2020年 23% → 2050年 33%（全国 29% → 37%）」。2050 が無ければ 2020 だけ */
+function oldCell(fut, nat) {
+  const p = (x) => `${Math.round(x * 100)}%`;
+  const n20 = nat?.old65_2020, n50 = nat?.old65_2050;
+  if (fut.old2050 == null) return `2020年 ${p(fut.old2020)}${n20 != null ? `（全国 ${Math.round(n20)}%）` : ""}`;
+  return `2020年 ${p(fut.old2020)} → 2050年 ${p(fut.old2050)}${n20 != null && n50 != null ? `（全国 ${Math.round(n20)}% → ${Math.round(n50)}%）` : ""}`;
+}
+
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function section(no, title, body, reading) {
@@ -200,7 +208,7 @@ export async function buildReport({ center, r, ind, agg }) {
     secs.push(section(no++, "5年後・10年後",
       `<table class="rp-tbl">
         <tr><th>${esc(mrow.name)}の人口（2020年＝100%）</th><td>2035年 ${pct(fut.r2035)}／2050年 ${pct(fut.r2050)}</td></tr>
-        ${fut.old2020 != null ? `<tr><th>65歳以上の割合</th><td>${fut.old2050 != null ? `2020年 ${pct(fut.old2020)} → 2050年 ${pct(fut.old2050)}` : `2020年 ${(fut.old2020 * 100).toFixed(1)}%（全国 ${S.muni.national?.old65_2020 ?? "–"}%）`}</td></tr>` : ""}
+        ${fut.old2020 != null ? `<tr><th>65歳以上の割合</th><td>${oldCell(fut, S.muni.national)}</td></tr>` : ""}
       </table><p class="rp-how">${esc(S.muni.meta?.projection?.survey || "国立社会保障・人口問題研究所の将来推計人口")}。市区町村の値。</p>`,
       readFuture(fut)));
   }
