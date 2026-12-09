@@ -299,6 +299,16 @@ h2 { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
 .basis-official { background: #e8f2fd; color: #1f5fa8; border-color: #c6dcf6; }
 .basis-derived { background: #eef6ec; color: #2e6b2a; border-color: #cfe5ca; }
 .basis-provisional { background: #fff4e0; color: #8a4b00; border-color: #f1d9ad; }
+.pdf-form { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface, #fff); display: grid; gap: 8px; }
+.pdf-head { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.pdf-field { display: grid; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.pdf-field input, .pdf-field select { font: inherit; font-size: 14px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--text-primary); }
+.pdf-consent { font-size: 12px; color: var(--text-secondary); display: flex; gap: 6px; align-items: flex-start; }
+.pdf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.pdf-btn { justify-self: start; border: 0; cursor: pointer; }
+.pdf-btn:disabled { opacity: .6; cursor: default; }
+.pdf-note { font-size: 11px; color: var(--text-muted); }
+.pdf-msg { font-size: 12px; color: var(--text-primary); }
 .rp-foot { font-size: 10px; color: var(--text-muted); border-top: 1px solid var(--grid); padding-top: 8px; }
 .print-btn { margin-top: 10px; width: 100%; padding: 8px; border: 1px solid var(--series-1); color: var(--series-1); background: transparent; border-radius: 8px; font-size: 13px; cursor: pointer; }
 .print-btn:hover { background: rgba(42, 120, 214, 0.06); }
@@ -306,7 +316,7 @@ h2 { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
 @media print {
   @page { size: A4; margin: 14mm; }
   body { height: auto; display: block; background: #fff; }
-  .topbar, #map, .control, .cmp-controls, #status, .tiles, .pyramid, #single > h2, .cta-box, .about, .src, .print-btn, .note, .meta, #compare { display: none !important; }
+  .topbar, #map, .control, .cmp-controls, #status, .tiles, .pyramid, #single > h2, .cta-box, .about, .pdf-form, .src, .print-btn, .note, .meta, #compare { display: none !important; }
   .layout { display: block; }
   .panel { width: auto; overflow: visible; border: none; padding: 0; background: #fff; }
   .report-box { border: none; padding: 0; background: #fff; }

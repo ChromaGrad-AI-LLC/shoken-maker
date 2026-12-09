@@ -1,6 +1,7 @@
 import { meshCentroid, primaryMeshesInBBox, circleBBox, aggregateCircle, bandSum, N_BANDS } from "./mesh.js";
 import { V2_INDUSTRIES, v2ById } from "./report.js";
 import { buildReport } from "./report_view.js";
+import { trackView, setupLeadForm } from "./lead.js";
 
 const map = L.map("map").setView([35.681, 139.767], 13);
 L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
@@ -50,6 +51,11 @@ for (const ind of V2_INDUSTRIES) {
 els.report = document.getElementById("report");
 els.reportBox = document.getElementById("reportBox");
 document.getElementById("printBtn").addEventListener("click", () => window.print());
+setupLeadForm(() => {
+  const ind = v2ById(els.industry.value);
+  if (!ind || !centers.A || compareMode || els.reportBox.hidden) return null;
+  return { ind: ind.id, lat: centers.A.lat, lng: centers.A.lng, r: Number(els.radius.value) };
+});
 
 const COLOR = { A: "#2a78d6", B: "#4a3aa7" };
 
@@ -184,7 +190,10 @@ async function renderReport(agg, r) {
   els.report.innerHTML = '<p class="status">レポートを作っています…</p>';
   try {
     const html = await buildReport({ center: centers.A, r, ind, agg });
-    if (seq === reportSeq) els.report.innerHTML = html;
+    if (seq === reportSeq) {
+      els.report.innerHTML = html;
+      trackView({ ind: ind.id, lat: centers.A.lat, lng: centers.A.lng, r });
+    }
   } catch (e) {
     if (seq === reportSeq) els.report.innerHTML = '<p class="note warn">レポートを作れませんでした。時間をおいて開き直してください。</p>';
     console.error(e);

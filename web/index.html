@@ -73,6 +73,24 @@
         <p class="note" id="industryNote" hidden></p>
         <div id="reportBox" class="report-box" hidden>
           <div id="report" class="report"></div>
+          <form id="pdfForm" class="pdf-form" hidden novalidate>
+            <p class="pdf-head">このレポートを PDF でメールに送る（無料）</p>
+            <label class="pdf-field">メールアドレス
+              <input type="email" id="pdfEmail" required autocomplete="email" inputmode="email" placeholder="you@example.com">
+            </label>
+            <label class="pdf-field">開業の予定
+              <select id="pdfTiming" required>
+                <option value="">選んでください</option>
+                <option>3か月以内</option><option>半年以内</option><option>1年以内</option>
+                <option>1年より先</option><option>まだ決めていない</option><option>すでに営業している</option>
+              </select>
+            </label>
+            <label class="pdf-consent"><input type="checkbox" id="pdfConsent"> ChromaGrad AI から、開業・集客に役立つご案内を受け取る</label>
+            <input type="text" id="pdfHp" class="pdf-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button type="submit" id="pdfBtn" class="cta pdf-btn">PDF を受け取る</button>
+            <p class="pdf-note">メールアドレスは、このレポートの送付と、ご案内に同意いただいた場合のご案内にだけ使います。運営 ChromaGrad AI, LLC</p>
+            <p id="pdfMsg" class="pdf-msg" hidden></p>
+          </form>
           <button type="button" id="printBtn" class="print-btn">印刷・PDFで保存</button>
         </div>
         <h2>人口ピラミッド（5歳階級）
