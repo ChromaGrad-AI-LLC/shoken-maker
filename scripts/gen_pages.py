@@ -35,6 +35,18 @@ SITE = "https://shoken-maker.vercel.app"
 # 日英で別フォーム=セグメント別のS4信号(実験01b)
 FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSeD1Kkc6iHgvICicMsXude3PE27iuOfWPCvRTtfJeHEr2S9JA/viewform"
 EN_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSeKpROMSuAETstOQ4To5JsIJ17XZnFKTP0l522PrBbISxDLSg/viewform"
+# 運営と相談の入口（2026-12-09 決定: 商圏メーカーは ChromaGrad AI の集客・アプリ相談の入口に置く）
+OPERATOR_URL = "https://chromagradai.com/"
+OPERATOR_EN_URL = "https://chromagradai.com/english"
+CONSULT_MAIL = "info@chromagradai.com"
+OPERATOR_JA = f'運営 <a href="{OPERATOR_URL}">ChromaGrad AI</a>'
+OPERATOR_EN = f'Operated by <a href="{OPERATOR_EN_URL}">ChromaGrad AI</a>'
+
+
+def consult_href(topic: str) -> str:
+    """相談メールのリンク。件名に入口（駅名など）を入れて、どこから来たかを読めるようにする。"""
+    from urllib.parse import quote
+    return f"mailto:{CONSULT_MAIL}?subject=" + quote(f"商圏メーカーから相談（{topic}）")
 # 日本語slug→ローマ字slug(build_en_slugs.pyで検証付き生成。手書き200＋Wikidata機械層)
 EN_SLUGS: dict[str, str] = json.loads((Path(__file__).resolve().parent / "en_slugs.json").read_text())
 # 機械層の表示名(Wikidataの英語ラベル由来)。手書き層はここに無く、slugからの復元にフォールバックする
@@ -307,11 +319,11 @@ ul{{padding-left:20px}}
 <ul>{near_links}</ul>
 <div style="border:1px solid #e1e0d9;border-radius:10px;padding:14px 16px;margin:24px 0;background:#fff">
 <p style="margin:0 0 6px"><strong>📋 {name}駅周辺での出店を検討中ですか？</strong></p>
-<p style="margin:0 0 10px;font-size:14px">業種・計画に合わせた個別の商圏分析レポートを準備中です。ご興味のある方は事前登録へ（無料・約1分）。</p>
-<a class="cta" style="margin:0" href="{FORM_URL}">個別分析の事前登録 →</a>
+<p style="margin:0 0 10px;font-size:14px">商圏メーカーをつくっている ChromaGrad AI が、この場所でどう客を集めるかを一緒に考えます。集客やマーケティング、お店で使うアプリのこともご相談ください。</p>
+<a class="cta" style="margin:0" href="{consult_href(name + '駅')}">ChromaGrad AI に相談する →</a>
 </div>
 <p class="muted">出典: 総務省統計局「令和2年国勢調査」500mメッシュ（e-Stat 統計GIS）・国土数値情報 駅別乗降客数(S12)を加工して作成。
-数値は常住（夜間）人口の概算です。<a href="https://github.com/hatsu-kawabata/shoken-maker">オープンソース(MIT)</a></p>
+数値は常住（夜間）人口の概算です。<a href="https://github.com/hatsu-kawabata/shoken-maker">オープンソース(MIT)</a> ・ {OPERATOR_JA}</p>
 {ANALYTICS}
 </body>
 </html>"""
@@ -415,7 +427,7 @@ the average age is {mean_age}, and {senior_pct:.1f}% of residents are 65 or olde
 <p style="margin:0 0 10px;font-size:14px">We're preparing custom trade-area reports for opening a business in Japan — demographics and market context around your target location. Join the free early-access list (about 1 minute).</p>
 <a class="cta" style="margin:0" href="{EN_FORM_URL}">Join the early-access list →</a>
 </div>
-<p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and MLIT station ridership data (S12). Figures are approximate residential (nighttime) population. <a href="https://github.com/hatsu-kawabata/shoken-maker">Open source (MIT)</a></p>
+<p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and MLIT station ridership data (S12). Figures are approximate residential (nighttime) population. <a href="https://github.com/hatsu-kawabata/shoken-maker">Open source (MIT)</a> · {OPERATOR_EN}</p>
 {ANALYTICS}
 </body>
 </html>"""
@@ -503,7 +515,7 @@ def render_ranking(spec: dict, rows: list[tuple], n_total: int) -> str:
 <h2>ほかのランキング</h2>
 <ul>{"".join(f'<li><a href="../{s["slug"]}/">{s["h1"]}</a></li>' for s in RANKINGS if s["slug"] != spec["slug"])}</ul>
 <p class="muted">出典: 総務省統計局「令和2年国勢調査」500mメッシュ（e-Stat 統計GIS）・国土数値情報 駅別乗降客数(S12)を加工して作成。
-数値は常住（夜間）人口の概算です。<a href="https://github.com/hatsu-kawabata/shoken-maker">オープンソース(MIT)</a></p>
+数値は常住（夜間）人口の概算です。<a href="https://github.com/hatsu-kawabata/shoken-maker">オープンソース(MIT)</a> ・ {OPERATOR_JA}</p>
 {ANALYTICS}
 </body>
 </html>"""
@@ -537,7 +549,7 @@ def render_ranking_en(spec: dict, rows: list[tuple], n_total: int, en_of: dict) 
 </table>
 <h2>Other rankings</h2>
 <ul>{"".join(f'<li><a href="../{s["slug"]}/">{s["en_h1"]}</a></li>' for s in RANKINGS if s["slug"] != spec["slug"])}</ul>
-<p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and MLIT station ridership data (S12). Figures are approximate residential (nighttime) population. <a href="https://github.com/hatsu-kawabata/shoken-maker">Open source (MIT)</a></p>
+<p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and MLIT station ridership data (S12). Figures are approximate residential (nighttime) population. <a href="https://github.com/hatsu-kawabata/shoken-maker">Open source (MIT)</a> · {OPERATOR_EN}</p>
 {ANALYTICS}
 </body>
 </html>"""
@@ -569,7 +581,7 @@ from the 2020 Population Census 500m grid. Or draw your own circle on the
 <ul style="display:block">{"".join(f'<li><a href="{SITE}/en/ranking/{s["slug"]}/">{s["en_h1"]}</a></li>' for s in RANKINGS)}</ul>
 <h2>All stations</h2>
 <ul>{"".join(items)}</ul>
-<p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and MLIT station data (S12). <a href="https://github.com/hatsu-kawabata/shoken-maker">Open source (MIT)</a></p>
+<p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and MLIT station data (S12). <a href="https://github.com/hatsu-kawabata/shoken-maker">Open source (MIT)</a> · {OPERATOR_EN}</p>
 {ANALYTICS}
 </body>
 </html>"""
@@ -645,7 +657,7 @@ and market context around a specific location you're considering. Join the free 
 </div>
 <p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and
 MLIT National Land Numerical Information S12 (station locations &amp; ridership). Processed and
-published by Shoken Maker. <a href="https://github.com/hatsu-kawabata/shoken-maker">Open source (MIT)</a> ·
+published by Shoken Maker. <a href="https://github.com/hatsu-kawabata/shoken-maker">Open source (MIT)</a> · {OPERATOR_EN} ·
 <a href="{SITE}/llms.txt">llms.txt</a></p>
 {ANALYTICS}
 </body>
