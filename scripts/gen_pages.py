@@ -410,7 +410,7 @@ ul{{padding-left:20px}}
 <a class="cta" style="margin:0" href="{consult_href(name + '駅')}">ChromaGrad AI に相談する →</a>
 </div>
 <p class="muted">出典: 総務省統計局「令和2年国勢調査」500mメッシュ（e-Stat 統計GIS）・国土数値情報 駅別乗降客数(S12)を加工して作成。
-数値は常住（夜間）人口の概算です。<a href="https://github.com/hatsu-kawabata/shoken-maker">オープンソース(MIT)</a> ・ {OPERATOR_JA}</p>
+数値は常住（夜間）人口の概算です。<a href="https://github.com/cga-hatsu/shoken-maker">オープンソース(MIT)</a> ・ {OPERATOR_JA}</p>
 {ANALYTICS}
 </body>
 </html>"""
@@ -514,7 +514,7 @@ the average age is {mean_age}, and {senior_pct:.1f}% of residents are 65 or olde
 <p style="margin:0 0 10px;font-size:14px">ChromaGrad AI, the company behind Shoken Maker, can help you work out how to attract customers at this location — local marketing, and apps for your shop. Write to us in English or Japanese.</p>
 <a class="cta" style="margin:0" href="{consult_href_en(name + ' Station')}">Contact ChromaGrad AI →</a>
 </div>
-<p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and MLIT station ridership data (S12). Figures are approximate residential (nighttime) population. <a href="https://github.com/hatsu-kawabata/shoken-maker">Open source (MIT)</a> · {OPERATOR_EN}</p>
+<p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and MLIT station ridership data (S12). Figures are approximate residential (nighttime) population. <a href="https://github.com/cga-hatsu/shoken-maker">Open source (MIT)</a> · {OPERATOR_EN}</p>
 {ANALYTICS}
 </body>
 </html>"""
@@ -602,7 +602,7 @@ def render_ranking(spec: dict, rows: list[tuple], n_total: int) -> str:
 <h2>ほかのランキング</h2>
 <ul>{"".join(f'<li><a href="../{s["slug"]}/">{s["h1"]}</a></li>' for s in RANKINGS if s["slug"] != spec["slug"])}</ul>
 <p class="muted">出典: 総務省統計局「令和2年国勢調査」500mメッシュ（e-Stat 統計GIS）・国土数値情報 駅別乗降客数(S12)を加工して作成。
-数値は常住（夜間）人口の概算です。<a href="https://github.com/hatsu-kawabata/shoken-maker">オープンソース(MIT)</a> ・ {OPERATOR_JA}</p>
+数値は常住（夜間）人口の概算です。<a href="https://github.com/cga-hatsu/shoken-maker">オープンソース(MIT)</a> ・ {OPERATOR_JA}</p>
 {ANALYTICS}
 </body>
 </html>"""
@@ -636,7 +636,7 @@ def render_ranking_en(spec: dict, rows: list[tuple], n_total: int, en_of: dict) 
 </table>
 <h2>Other rankings</h2>
 <ul>{"".join(f'<li><a href="../{s["slug"]}/">{s["en_h1"]}</a></li>' for s in RANKINGS if s["slug"] != spec["slug"])}</ul>
-<p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and MLIT station ridership data (S12). Figures are approximate residential (nighttime) population. <a href="https://github.com/hatsu-kawabata/shoken-maker">Open source (MIT)</a> · {OPERATOR_EN}</p>
+<p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and MLIT station ridership data (S12). Figures are approximate residential (nighttime) population. <a href="https://github.com/cga-hatsu/shoken-maker">Open source (MIT)</a> · {OPERATOR_EN}</p>
 {ANALYTICS}
 </body>
 </html>"""
@@ -668,7 +668,7 @@ from the 2020 Population Census 500m grid. Or draw your own circle on the
 <ul style="display:block">{"".join(f'<li><a href="{SITE}/en/ranking/{s["slug"]}/">{s["en_h1"]}</a></li>' for s in RANKINGS)}</ul>
 <h2>All stations</h2>
 <ul>{"".join(items)}</ul>
-<p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and MLIT station data (S12). <a href="https://github.com/hatsu-kawabata/shoken-maker">Open source (MIT)</a> · {OPERATOR_EN}</p>
+<p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and MLIT station data (S12). <a href="https://github.com/cga-hatsu/shoken-maker">Open source (MIT)</a> · {OPERATOR_EN}</p>
 {ANALYTICS}
 </body>
 </html>"""
@@ -744,7 +744,7 @@ apps for your shop. Write to us in English or Japanese.</p>
 </div>
 <p class="muted">Source: 2020 Population Census 500m grid (Statistics Bureau of Japan, e-Stat) and
 MLIT National Land Numerical Information S12 (station locations &amp; ridership). Processed and
-published by Shoken Maker. <a href="https://github.com/hatsu-kawabata/shoken-maker">Open source (MIT)</a> · {OPERATOR_EN} ·
+published by Shoken Maker. <a href="https://github.com/cga-hatsu/shoken-maker">Open source (MIT)</a> · {OPERATOR_EN} ·
 <a href="{SITE}/llms.txt">llms.txt</a></p>
 {ANALYTICS}
 </body>
@@ -835,7 +835,7 @@ Without `ind` the map shows population and the age pyramid only.
 - Population figures are residential (nighttime); circles are approximated on the 500m grid.
   Customer counts apply national rates to local age/sex structure, so they are estimates.
   Sales estimates are uncalibrated ranges. Income and outlook are municipality-level values.
-- [Open source, MIT](https://github.com/hatsu-kawabata/shoken-maker)
+- [Open source, MIT](https://github.com/cga-hatsu/shoken-maker)
 
 ## Operator and contact
 
