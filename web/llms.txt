@@ -61,7 +61,7 @@ Without `ind` the map shows population and the age pyramid only.
 - Population figures are residential (nighttime); circles are approximated on the 500m grid.
   Customer counts apply national rates to local age/sex structure, so they are estimates.
   Sales estimates are uncalibrated ranges. Income and outlook are municipality-level values.
-- [Open source, MIT](https://github.com/cga-hatsu/shoken-maker)
+- [Open source, MIT](https://github.com/ChromaGrad-AI-LLC/shoken-maker)
 
 ## Operator and contact
 
