@@ -93,6 +93,33 @@ def mesh_centroid(code: str) -> tuple[float, float]:
     return lat + DLAT / 2, lon + DLON / 2
 
 
+def cell_weight(la, lo, clat, clon, r, size=1.0):
+    """Share of a 500m cell (size=0.5: 250m) inside the circle. Same as cellWeight in web/mesh.js."""
+    kx, ky = 111320 * math.cos(math.radians(clat)), 110946
+    hx, hy = DLON / 2 * kx * size, DLAT / 2 * ky * size
+    cx, cy = abs((lo - clon) * kx), abs((la - clat) * ky)
+    nx, ny = max(cx - hx, 0), max(cy - hy, 0)
+    if nx * nx + ny * ny >= r * r:
+        return 0.0
+    fx, fy = cx + hx, cy + hy
+    if fx * fx + fy * fy <= r * r:
+        return 1.0
+    n = max(2, math.ceil(2 * max(hx, hy) / (r / 16)))
+    x0, y0 = (lo - clon) * kx - hx, (la - clat) * ky - hy
+    sx, sy = 2 * hx / n, 2 * hy / n
+    inside = sum(1 for i in range(n) for j in range(n)
+                 if (x0 + (j + 0.5) * sx) ** 2 + (y0 + (i + 0.5) * sy) ** 2 <= r * r)
+    return inside / (n * n)
+
+
+def cell_weight_q(la, lo, q, clat, clon, r):
+    """With 250m population shares q=[SW,SE,NW,NE]. Same as cellWeightQ in web/mesh.js."""
+    if not q:
+        return cell_weight(la, lo, clat, clon, r)
+    return sum(q[k] * cell_weight(la + (DLAT / 4 if k >= 2 else -DLAT / 4), lo + (DLON / 4 if k % 2 else -DLON / 4),
+                                  clat, clon, r, 0.5) for k in range(4) if q[k])
+
+
 def load_mesh(code1: str):
     if code1 not in _mesh_cache:
         f = DATA / f"{code1}.json"
@@ -100,24 +127,28 @@ def load_mesh(code1: str):
             _mesh_cache[code1] = []
         else:
             rows = json.loads(f.read_text())
-            _mesh_cache[code1] = [(*mesh_centroid(r[0]), r[1:]) for r in rows]
+            qf = ROOT / "web" / "data2" / "q250" / f"{code1}.json"
+            q = {x[0]: x[1:] for x in json.loads(qf.read_text())} if qf.exists() else {}
+            _mesh_cache[code1] = [(*mesh_centroid(r[0]), r[1:], q.get(r[0])) for r in rows]
     return _mesh_cache[code1]
 
 
 def load_emp(code1: str):
-    """従業者数メッシュ(build_emp.py の出力)。人口メッシュとは別調査なのでセル集合も別。"""
+    """従業者数メッシュ。data_emp/（build_emp.py の出力）が無ければ web/data2/base の allEmp（同じ経済センサス2021）。"""
     if code1 not in _emp_cache:
         f = EMP / f"{code1}.json"
-        if not f.exists():
-            _emp_cache[code1] = []
+        b = ROOT / "web" / "data2" / "base" / f"{code1}.json"
+        if f.exists():
+            _emp_cache[code1] = [(*mesh_centroid(c), v) for c, v in json.loads(f.read_text()).items()]
+        elif b.exists():
+            _emp_cache[code1] = [(*mesh_centroid(r[0]), r[4]) for r in json.loads(b.read_text()) if r[4]]
         else:
-            _emp_cache[code1] = [(*mesh_centroid(c), v)
-                                 for c, v in json.loads(f.read_text()).items()]
+            _emp_cache[code1] = []
     return _emp_cache[code1]
 
 
 def aggregate_emp(clat: float, clon: float, r: float) -> int:
-    """円内の従業者数。按分は aggregate() と同じ4点サンプリングで揃える。"""
+    """円内の従業者数。円に入る面積の割合で按分（web/mesh.js の cellWeight と同じ）。"""
     margin = 400
     dlat_r = (r + margin) / 110946
     dlon_r = (r + margin) / (111320 * math.cos(math.radians(clat)))
@@ -125,20 +156,9 @@ def aggregate_emp(clat: float, clon: float, r: float) -> int:
     for p in range(int((clat - dlat_r) * 1.5), int((clat + dlat_r) * 1.5) + 1):
         for q in range(int(clon - dlon_r) - 100, int(clon + dlon_r) - 100 + 1):
             cells += load_emp(f"{p}{q:02d}")
-    kx = 111320 * math.cos(math.radians(clat))
-    ky = 110946
-    r2 = r * r
     total = 0.0
     for la, lo, v in cells:
-        inside = 0
-        for sy in (-DLAT / 4, DLAT / 4):
-            for sx in (-DLON / 4, DLON / 4):
-                dx = (lo + sx - clon) * kx
-                dy = (la + sy - clat) * ky
-                if dx * dx + dy * dy <= r2:
-                    inside += 1
-        if inside:
-            total += v * inside / 4
+        total += v * cell_weight(la, lo, clat, clon, r)
     return round(total)
 
 
@@ -150,27 +170,17 @@ def aggregate(clat: float, clon: float, r: float) -> dict:
     for p in range(int((clat - dlat_r) * 1.5), int((clat + dlat_r) * 1.5) + 1):
         for q in range(int(clon - dlon_r) - 100, int(clon + dlon_r) - 100 + 1):
             cells += load_mesh(f"{p}{q:02d}")
-    kx = 111320 * math.cos(math.radians(clat))
-    ky = 110946
-    r2 = r * r
     nv = 5 + 2 * N_BANDS
     s = [0.0] * nv
     age_num = age_den = 0.0
     lat_lo, lat_hi = clat - dlat_r, clat + dlat_r
     lon_lo, lon_hi = clon - dlon_r, clon + dlon_r
-    for la, lo, v in cells:
+    for la, lo, v, q in cells:
         if not (lat_lo <= la <= lat_hi and lon_lo <= lo <= lon_hi):
             continue
-        inside = 0
-        for sy in (-DLAT / 4, DLAT / 4):
-            for sx in (-DLON / 4, DLON / 4):
-                dx = (lo + sx - clon) * kx
-                dy = (la + sy - clat) * ky
-                if dx * dx + dy * dy <= r2:
-                    inside += 1
-        if not inside:
+        w = cell_weight_q(la, lo, q, clat, clon, r)
+        if not w:
             continue
-        w = inside / 4
         for i in range(nv):
             if i != 4 and v[i] is not None:
                 s[i] += v[i] * w
@@ -727,9 +737,9 @@ structure at 500&nbsp;m / 1&nbsp;km / 3&nbsp;km, a population pyramid and nearby
 <tr><td>Average age</td><td>From 5-year bands; central Tokyo/Osaka has a high share of unreported ages, so bands may not sum to the total</td></tr>
 <tr><td>Vintage</td><td>2020 Census (the most recent confirmed figures; the next census is 2025)</td></tr>
 </table>
-<p>Grid cells are counted when their centroid falls inside the circle, so a single 500&nbsp;m cell is
-either fully in or fully out. At a 500&nbsp;m radius that granularity matters; at 1&nbsp;km and above
-the error averages out.</p>
+<p>Each 500&nbsp;m cell counts by the share of its area inside the circle, and that share is weighted by
+where people live inside the cell (2020 Census 250&nbsp;m grid), so parks, rail yards and rivers at the
+edge of the circle are not counted as homes.</p>
 <h2>Why use census grid data instead of a population API</h2>
 <p>Japanese census figures are the ones banks and landlords accept in loan applications and
 store-opening plans. The 500&nbsp;m grid is the finest official geography published for the whole

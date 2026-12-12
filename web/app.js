@@ -1,13 +1,17 @@
-import { meshCentroid, primaryMeshesInBBox, circleBBox, aggregateCircle, bandSum, N_BANDS } from "./mesh.js";
+import { meshCentroid, primaryMeshesInBBox, circleBBox, aggregateCircle, bandSum, N_BANDS, adjustAgg, cellWeight } from "./mesh.js";
 import { V2_INDUSTRIES, v2ById } from "./report.js";
-import { buildReport } from "./report_view.js";
+import { buildReport, whereIs } from "./report_view.js";
 import { trackView, setupLeadForm } from "./lead.js";
 
 const map = L.map("map").setView([35.681, 139.767], 13);
-L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
+// 背景地図: すべて地理院タイル（無料・登録不要・出典表示で商用可）。右上で切り替える
+const gsi = (name, ext) => L.tileLayer(`https://cyberjapandata.gsi.go.jp/xyz/${name}/{z}/{x}/{y}.${ext}`, {
   maxZoom: 18,
   attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>',
-}).addTo(map);
+});
+const baseLayers = { "淡色": gsi("pale", "png"), "標準": gsi("std", "png"), "写真": gsi("seamlessphoto", "jpg") };
+baseLayers["淡色"].addTo(map);
+L.control.layers(baseLayers, null, { position: "topright" }).addTo(map);
 
 const els = {
   radius: document.getElementById("radius"),
@@ -29,6 +33,7 @@ const els = {
   maskNote: document.getElementById("maskNote"),
   missingNote: document.getElementById("missingNote"),
   meta: document.getElementById("meta"),
+  nowNote: document.getElementById("nowNote"),
   industry: document.getElementById("industry"),
   targetTile: document.getElementById("targetTile"),
   targetLabel: document.getElementById("targetLabel"),
@@ -111,10 +116,15 @@ async function loadMesh(code1) {
   const p = (async () => {
     if (manifest && !manifest.meshes.includes(code1)) return "missing";
     try {
-      const rows = await (await fetch(`data/${code1}.json`)).json();
+      // 250mの人口の割合（無い区画は500mを一様とみなす）
+      const [rows, qrows] = await Promise.all([
+        fetch(`data/${code1}.json`).then((r) => r.json()),
+        fetch(`data2/q250/${code1}.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []),
+      ]);
+      const q = new Map(qrows.map((x) => [x[0], x.slice(1)]));
       const cells = rows.map((r) => {
         const [la, lo] = meshCentroid(r[0]);
-        return { la, lo, v: r.slice(1) };
+        return { la, lo, v: r.slice(1), q: q.get(r[0]) };
       });
       return { cells };
     } catch {
@@ -135,7 +145,32 @@ async function aggregateAt(center, r) {
   const loaded = await Promise.all(codes.map(loadMesh));
   const missing = codes.filter((_, i) => loaded[i] === "missing");
   const cells = loaded.filter((m) => m !== "missing").flatMap((m) => m.cells);
-  return { agg: aggregateCircle(cells, center.lat, center.lng, r), missing };
+  // 2020年の円を、中心の市区町村の 2025年÷2020年 で「今」に寄せる（data2/now.json。無ければ2020年のまま）
+  const raw = aggregateCircle(cells, center.lat, center.lng, r);
+  const [now, geo, p15] = await Promise.all([loadNow(), whereIs(center), Promise.all(codes.map(load2015))]);
+  const adj = now && geo ? now.muni[geo.muniCd] ?? null : null;
+  // 2015→2020 の増減（円の中、500mメッシュ）。両年とも面積の割合で数えてそろえる
+  let s15 = 0, s20 = 0;
+  for (const c of p15.flat()) s15 += c.v * cellWeight(c, center.lat, center.lng, r);
+  for (const c of cells) s20 += (c.v[0] || 0) * cellWeight(c, center.lat, center.lng, r);
+  const growth = p15.some((x) => x.length) && s15 > 0 ? s20 / s15 - 1 : null;
+  return { agg: adjustAgg(raw, adj), missing, cells, adj, now, growth, adj5: adj?.pop ?? null };
+}
+
+const p15Cache = new Map();
+function load2015(code1) {
+  if (!p15Cache.has(code1)) {
+    p15Cache.set(code1, fetch(`data2/pop2015/${code1}.json`).then((r) => (r.ok ? r.json() : []))
+      .then((rows) => rows.map((x) => { const [la, lo] = meshCentroid(x[0]); return { la, lo, v: x[1] }; }))
+      .catch(() => []));
+  }
+  return p15Cache.get(code1);
+}
+
+let nowP = null;
+function loadNow() {
+  nowP ??= fetch("data2/now.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  return nowP;
 }
 
 // ---- 人口ピラミッド(5歳階級×男女) ----
@@ -179,7 +214,7 @@ function renderSingle(agg) {
 }
 
 let reportSeq = 0;
-async function renderReport(agg, r) {
+async function renderReport(agg, r, cells, past) {
   const ind = v2ById(els.industry.value);
   const seq = ++reportSeq;
   if (!ind || !centers.A || compareMode) {
@@ -189,7 +224,7 @@ async function renderReport(agg, r) {
   els.reportBox.hidden = false;
   els.report.innerHTML = '<p class="status">レポートを作っています…</p>';
   try {
-    const html = await buildReport({ center: centers.A, r, ind, agg });
+    const html = await buildReport({ center: centers.A, r, ind, agg, cells, past });
     if (seq === reportSeq) {
       els.report.innerHTML = html;
       trackView({ ind: ind.id, lat: centers.A.lat, lng: centers.A.lng, r });
@@ -237,7 +272,7 @@ async function recompute() {
     els.reportBox.hidden = true;
   } else {
     renderSingle(resA.agg);
-    renderReport(resA.agg, r);
+    renderReport(resA.agg, r, resA.cells, { growth: resA.growth, adj5: resA.adj5 });
     if (compareMode) els.status.hidden = false, els.status.textContent = "地図をクリックして地点Bを指定してください";
   }
 
@@ -252,6 +287,12 @@ async function recompute() {
   if (missing.length > 0) {
     els.missingNote.textContent = `⚠ 未取込メッシュ ${missing.join(", ")} が圏内に掛かっています`;
   }
+  const base = agg.base2020;
+  const sign = (x) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
+  els.nowNote.hidden = showCompare || (!base && resA.growth == null);
+  els.nowNote.textContent =
+    (base ? `人口・年齢は${resA.now.meta.label}で今に寄せた推計（2020年の円の中は ${fmt(base.pop)}人、市区町村の伸び ${sign(agg.pop / base.pop - 1)} を掛けた）。` : "") +
+    (resA.growth != null ? ` 2015→2020年の円の中の増減は ${sign(resA.growth)}（500mメッシュ）。` : "");
   els.meta.textContent = `半径 ${(r / 1000).toFixed(1)}km / 中心A ${centers.A.lat.toFixed(4)}, ${centers.A.lng.toFixed(4)}` +
     (showCompare ? ` / 中心B ${centers.B.lat.toFixed(4)}, ${centers.B.lng.toFixed(4)}` : "");
   syncUrl();

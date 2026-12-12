@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade Area Maker (US) — draw a circle, get population and a site report</title>
+<meta name="description" content="Free trade area tool for the US: draw a circle on the map to see population, households and age bands from Census block groups, plus competitors, sales and income for 14 business types.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="topbar">
+  <h1>Trade Area Maker <span class="beta">US β</span></h1>
+  <div class="search" role="search">
+    <input type="search" id="addr" placeholder="Go to a place or address (e.g. Times Square / 1600 Pennsylvania Ave)" autocomplete="off">
+    <ul id="addrList" class="addr-list" hidden></ul>
+  </div>
+  <p class="tagline">Click the map → population and ages inside the circle. Pick a business type for a one-page site report: customers, competitors, sales, income, trend</p>
+</header>
+<main class="layout">
+  <div id="map" aria-label="Map"></div>
+  <aside class="panel viz-root">
+    <div class="control">
+      <label for="radius">Radius <output id="radiusOut">1 mi</output></label>
+      <input type="range" id="radius" min="1" max="60" step="1" value="4">
+    </div>
+    <div class="control">
+      <label for="industry">Business type</label>
+      <select id="industry"></select>
+    </div>
+    <div class="cmp-controls">
+      <button type="button" id="cmpToggle" class="cmp-btn">Compare another spot</button>
+      <div id="moveTarget" class="seg" hidden>
+        <span class="seg-label">Click moves:</span>
+        <button type="button" data-t="A">A</button>
+        <button type="button" data-t="B">B</button>
+      </div>
+    </div>
+    <div id="status" class="status">Click the map to set the center</div>
+    <div id="results" hidden>
+      <div id="single">
+        <div class="tiles">
+          <div class="tile hero">
+            <div class="tile-label">Population</div>
+            <div class="tile-value" id="pop">–</div>
+          </div>
+          <div class="tile">
+            <div class="tile-label">Households</div>
+            <div class="tile-value sm" id="hh">–</div>
+          </div>
+          <div class="tile">
+            <div class="tile-label">Male / female</div>
+            <div class="tile-value sm" id="mf">–</div>
+          </div>
+          <div class="tile">
+            <div class="tile-label">Mean age</div>
+            <div class="tile-value sm" id="meanAge">–</div>
+          </div>
+          <div class="tile" id="targetTile" hidden>
+            <div class="tile-label" id="targetLabel">Main customers</div>
+            <div class="tile-value sm" id="targetPop">–</div>
+          </div>
+        </div>
+        <p class="note" id="industryNote" hidden></p>
+        <div id="reportBox" class="report-box" hidden>
+          <div id="report" class="report"></div>
+          <button type="button" id="printBtn" class="print-btn">Print / save as PDF</button>
+        </div>
+        <h2>Population pyramid (5-year bands)
+          <span class="legend"><span class="chip male"></span>Male <span class="chip female"></span>Female</span>
+        </h2>
+        <div id="pyramid" class="pyramid"></div>
+      </div>
+      <div id="compare" hidden>
+        <table class="cmp-table" id="cmpTable"></table>
+        <h2>Spot A pyramid
+          <span class="legend"><span class="chip male"></span>Male <span class="chip female"></span>Female</span>
+        </h2>
+        <div id="pyramidA" class="pyramid"></div>
+        <h2>Spot B pyramid</h2>
+        <div id="pyramidB" class="pyramid"></div>
+      </div>
+      <p class="note" id="nowNote" hidden></p>
+      <p class="note" id="maskNote" hidden></p>
+      <p class="note warn" id="missingNote" hidden></p>
+      <p class="meta" id="meta"></p>
+      <div class="cta-box">
+        <p class="cta-head">Planning a new location? Let's talk</p>
+        <p>Trade Area Maker is built by ChromaGrad AI. We can help you work out how to bring customers to this location: marketing, ads and in-store operations.</p>
+        <a class="cta" href="mailto:info@chromagradai.com?subject=Trade%20Area%20Maker%20(US)">Talk to ChromaGrad AI →</a>
+      </div>
+    </div>
+    <details class="about">
+      <summary>What this shows</summary>
+      <p>Click the map to count people inside a circle (¼ to 15 miles): population, households, male/female and 5-year age bands, summed from Census block groups (American Community Survey 2020–2024). Pick a business type and the same circle becomes a site report:</p>
+      <ul>
+        <li>How many likely customers live in the circle (by the age group or households the business serves), also weighted by distance: farther for places where people drive, shorter where they walk or take transit</li>
+        <li>How people get to work: car, transit, walking/biking or from home</li>
+        <li>How many competitors there are and people per competitor vs the US (ZIP Code Business Patterns 2023)</li>
+        <li>Homes or jobs: residents vs people who work there (LEHD LODES)</li>
+        <li>Typical yearly sales of an average business of that type in this state (2022 Economic Census)</li>
+        <li>Household income vs the US, and how the county's population changed 2020→2025</li>
+      </ul>
+      <p>A block group counts when its population center is inside the circle, so small circles are rough. Nothing you enter is stored.</p>
+    </details>
+    <footer class="src">
+      Sources: U.S. Census Bureau (ACS 5-year 2024, ZIP Code Business Patterns 2023, 2022 Economic Census, Vintage 2025 population estimates), LEHD LODES8. Map: USGS The National Map. Search: Photon / © OpenStreetMap contributors.
+      <a href="../">日本版</a> / <a href="https://github.com/ChromaGrad-AI-LLC/shoken-maker" target="_blank" rel="noopener">GitHub</a>
+      <br>Made by <a href="https://chromagradai.com/" target="_blank" rel="noopener">ChromaGrad AI, LLC</a>
+    </footer>
+  </aside>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

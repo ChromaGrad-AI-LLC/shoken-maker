@@ -35,8 +35,11 @@ function cells(path, code) {
   const k = `${path}/${code}`;
   if (cache.has(k)) return cache.get(k);
   const f = join(ROOT, path, `${code}.json`);
+  // 人口メッシュには250mの人口の割合 q を付ける（地図と同じ）
+  const qf = join(ROOT, "web/data2/q250", `${code}.json`);
+  const q = path === "web/data" && existsSync(qf) ? new Map(JSON.parse(readFileSync(qf, "utf8")).map((x) => [x[0], x.slice(1)])) : null;
   const out = existsSync(f)
-    ? JSON.parse(readFileSync(f, "utf8")).map((x) => { const [la, lo] = meshCentroid(x[0]); return { la, lo, v: x.slice(1) }; })
+    ? JSON.parse(readFileSync(f, "utf8")).map((x) => { const [la, lo] = meshCentroid(x[0]); return { la, lo, v: x.slice(1), q: q?.get(x[0]) }; })
     : [];
   cache.set(k, out);
   return out;

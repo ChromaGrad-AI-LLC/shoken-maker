@@ -5,8 +5,10 @@ import { dirname, join } from "node:path";
 import { meshCentroid, primaryMeshesInBBox, circleBBox, aggregateCircle } from "../web/mesh.js";
 import {
   V2_INDUSTRIES, LEGACY_IDS, v2ById, aggregateVec, demandCount, competition, townType,
-  muniRow, income, future, approx, ageScale, readFuture,
+  muniRow, income, future, approx, ageScale, readFuture, similarBin,
+  landInCircle, stationsNear, futureCircle,
 } from "../web/report.js";
+import { distanceDecay, meshCentroid1k, cellWeightQ, adjustAgg } from "../web/mesh.js";
 import { diagnose } from "../web/estimate.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -95,6 +97,25 @@ check("概数 小", approx(312) === "312");
   const ind = (k) => J(`web/data2/ind/food/${k}.json`).map((x) => { const [la, lo] = meshCentroid(x[0]); return { la, lo, v: x.slice(1) }; });
   const [est, e2] = aggregateVec(codes.flatMap(ind), lat, lng, r, 2);
   const dg = diagnose({ pop: pS, hh: 0, daytimePop: pS + emp, est, emp: e2 }, units.industries.food);
+  // 近さの重みづけ: 重みは0〜1なので、重みづけした数は素の数を超えない。距離が近いほど重い
+  const f = distanceDecay(800);
+  const pW = aggregateCircle(sCells, lat, lng, r, f).pop;
+  check("近さで重みづけした人口は素の人口以下", pW > 0 && pW <= pS, `${pW} <= ${pS}`);
+  check("減衰は中心で1・d50で半分", f(0) === 1 && Math.abs(f(800) - 0.5) < 1e-12);
+  // 似た街: 東京駅は最上段、段の合計を足すと全国に戻る
+  const bins = J("web/data2/bins.json");
+  const sb = similarBin(bins, pS, emp, r);
+  check("東京駅1kmは最も密な段", sb.index === bins.edges.length, `${Math.round(sb.density)}人/km²`);
+  const binPop = bins.bins.reduce((t, x) => t + x.pop, 0);
+  check("似た街の段を足すと全国の人口", binPop === J("web/data2/national.json").pop, `${binPop}`);
+  const pref = J("web/data2/pref.json");
+  const allPref = Object.values({ ...pref.rate, ...pref.sales }).every((t) => Object.keys(t).length === 47 && Object.values(t).every((x) => x == null || (x > 0.3 && x < 3)));
+  check("都道府県の補正は47県そろい、0.3〜3倍に収まる", allPref);
+  const base = aggregateCircle(sCells, lat, lng, r);
+  const ther = V2_INDUSTRIES.find((i) => i.id === "therapy");
+  const d1 = demandCount(base, ther, { rates }), d2 = demandCount(base, ther, { rates, rateFactor: 1.1 });
+  check("率の補正は客の数にそのまま掛かる", Math.abs(d2.n / d1.n - 1.1) < 1e-9);
+  check("全業種に来店距離 reach がある", V2_INDUSTRIES.every((i) => i.reach > 0));
   check("東京駅1km: 飲食の推定月商が出る", dg.range && dg.range.centerMonthly > 0, `${Math.round(dg.range.centerMonthly / 1e4)}万円/月 店${Math.round(est)}`);
 }
 
@@ -123,6 +144,39 @@ if (existsSync(join(ROOT, "web/data2/muni.json"))) {
   const tenryu = muniRow(mj, "22140"), chuo = muniRow(mj, "22138");
   check("浜松市天竜区は旧天竜区の値", tenryu.old65["2050"] > 0.5, `${tenryu.old65["2050"]}`);
   check("浜松市中央区は市の値", Math.abs(chuo.old65["2050"] - mj.muni["22130"].old65["2050"] / 100) < 1e-9, `${chuo.old65["2050"]}`);
+}
+
+// ---- 地価・駅・将来人口・250m・2025年補正 ----
+{
+  const lp = J("web/data2/landprice.json").p, st = J("web/data2/stations2.json").s;
+  const l = landInCircle(lp, 35.6896, 139.7006, 1000);
+  check("新宿1km: 商業地の地価が出て住宅地より高い", l.com.n > 0 && l.com.median > (l.res.median || 0), `商業 ${l.com.median} (${l.com.n}点)`);
+  const s = stationsNear(st, 35.6896, 139.7006, 1000);
+  check("新宿1km: いちばん乗降の多い駅は新宿", s.inside[0].name === "新宿" && s.inside[0].n > 1e6, `${s.inside[0].name} ${s.inside[0].n}`);
+  const far = stationsNear(st, 35.0, 139.5, 300); // 相模湾の上
+  check("駅が円に無くても最寄り駅は出る", far.inside.length === 0 && far.nearest.d > 300, `${far.nearest.name} ${Math.round(far.nearest.d)}m`);
+
+  const [la, lo] = meshCentroid1k("53394611");
+  const [la5] = meshCentroid("533946114");
+  check("1kmメッシュの中心は4つの500mセルの角", Math.abs(la - (la5 + 0)) < 0.01, `${la.toFixed(5)}`);
+  const fc = J("web/data2/future/5339.json").map((x) => { const [a1, b1] = meshCentroid1k(x[0]); return { la: a1, lo: b1, v: x.slice(1) }; });
+  const f = futureCircle(fc, 35.6896, 139.7006, 1000, null);
+  check("新宿1km: 将来人口の比が出る（0.5〜1.5）", f && f.r2050 > 0.5 && f.r2050 < 1.5 && f.old2050 > 0 && f.old2050 < 0.6, `2050 ${f.r2050.toFixed(2)} 65+ ${f.old2050.toFixed(2)}`);
+
+  // 250m の割合: 人口が北東の区画に全部いるなら、南西の角に置いた小円には入らない
+  const [cl, cn] = meshCentroid("533945004");
+  const cell = { la: cl, lo: cn, q: [0, 0, 0, 1] };
+  const sw = cellWeightQ(cell, cl - 0.0015, cn - 0.0022, 100), ne = cellWeightQ(cell, cl + 0.0015, cn + 0.0022, 100);
+  check("250mの割合: 人のいない区画の小円は0、いる区画は>0", sw === 0 && ne > 0, `sw ${sw} ne ${ne.toFixed(3)}`);
+  check("250mの割合: 大きい円は全量", cellWeightQ(cell, cl, cn, 3000) === 1);
+
+  const now = J("web/data2/now.json");
+  const shin = now.muni["13104"];
+  const bands = Array.from({ length: 20 }, () => ({ m: 100, f: 100 }));
+  const ad = adjustAgg({ pop: 4000, hh: 2000, male: 2000, female: 2000, meanAge: 45, bands, maskedPop: 0 }, shin);
+  check("2025年補正: 総数は市区町村の比どおり、元の2020年も残る", ad.pop === Math.round(4000 * shin.pop) && ad.base2020.pop === 4000, `${ad.pop}`);
+  check("2025年補正: 全国 126.1M→123.0M", now.meta.national["2020"] === 126146099 && now.meta.national["2025"] === 122972528);
+  check("2025年補正: 浜松の新しい区に比がある", ["22138", "22139", "22140"].every((c) => now.muni[c]));
 }
 
 console.log(fails === 0 ? "\nALL OK" : `\n${fails} NG`);

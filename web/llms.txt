@@ -41,12 +41,12 @@ Without `ind` the map shows population and the age pyramid only.
 
 ## Station pages (static, citable)
 
-- [駅別の商圏人口一覧 (Japanese, 1,995 stations)](https://shoken-maker.vercel.app/pages/eki/): each page has population
+- [駅別の商圏人口一覧 (Japanese, 1,994 stations)](https://shoken-maker.vercel.app/pages/eki/): each page has population
   within 500m/1km/3km, households, age pyramid, ridership, workers, and a table of
   13 industries within 1 km — number of stores, likely customers, customers per store and
   the ratio to the national average — plus municipal income and the 2035 population outlook.
   URL: `https://shoken-maker.vercel.app/pages/eki/{駅名}/` (Japanese station name, URL-encoded; same-name stations get `-2`, `-3`)
-- [Station demographics in English (1,979 stations)](https://shoken-maker.vercel.app/en/eki/): `https://shoken-maker.vercel.app/en/eki/{romaji}/`
+- [Station demographics in English (1,978 stations)](https://shoken-maker.vercel.app/en/eki/): `https://shoken-maker.vercel.app/en/eki/{romaji}/`
 - Full URL list: [sitemap](https://shoken-maker.vercel.app/sitemap.xml)
 
 ## Data & method

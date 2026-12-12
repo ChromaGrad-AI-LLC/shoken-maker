@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shoken Maker — Free Trade-Area Population Data for Japan (2020 Census)</title>
-<meta name="description" content="Free, no-signup trade-area analysis for Japan. Draw a circle on the map and get the population, households and age structure inside it, from the official 2020 Census 500m grid. Plus English demographic pages for 1,979 train stations.">
+<meta name="description" content="Free, no-signup trade-area analysis for Japan. Draw a circle on the map and get the population, households and age structure inside it, from the official 2020 Census 500m grid. Plus English demographic pages for 1,978 train stations.">
 <link rel="canonical" href="https://shoken-maker.vercel.app/en/">
 <link rel="alternate" hreflang="ja" href="https://shoken-maker.vercel.app/">
 <link rel="alternate" hreflang="en" href="https://shoken-maker.vercel.app/en/">
@@ -30,16 +30,16 @@ of Japan (e-Stat).</p>
 <p class="muted">The tool's interface is in Japanese, but the circle and the numbers work without
 reading it: click the map, drag the radius slider, read the table.</p>
 <h2>Station demographics in English</h2>
-<p>Pre-computed pages for <strong>1,979 train stations</strong>, each with population and age
+<p>Pre-computed pages for <strong>1,978 train stations</strong>, each with population and age
 structure at 500&nbsp;m / 1&nbsp;km / 3&nbsp;km, a population pyramid and nearby stations.</p>
 <ul>
-<li><a href="https://shoken-maker.vercel.app/en/eki/">Browse all 1,979 stations (English)</a></li>
+<li><a href="https://shoken-maker.vercel.app/en/eki/">Browse all 1,978 stations (English)</a></li>
 <li><a href="https://shoken-maker.vercel.app/en/eki/shinjuku/">Shinjuku</a> ·
     <a href="https://shoken-maker.vercel.app/en/eki/shibuya/">Shibuya</a> ·
     <a href="https://shoken-maker.vercel.app/en/eki/umeda/">Umeda</a> ·
     <a href="https://shoken-maker.vercel.app/en/eki/hakata/">Hakata</a> ·
     <a href="https://shoken-maker.vercel.app/en/eki/sapporo/">Sapporo</a></li>
-<li><a href="https://shoken-maker.vercel.app/pages/eki/">Japanese station index (1,995 stations)</a></li>
+<li><a href="https://shoken-maker.vercel.app/pages/eki/">Japanese station index (1,994 stations)</a></li>
 </ul>
 <h2>What the data is — and is not</h2>
 <table>
@@ -49,9 +49,9 @@ structure at 500&nbsp;m / 1&nbsp;km / 3&nbsp;km, a population pyramid and nearby
 <tr><td>Average age</td><td>From 5-year bands; central Tokyo/Osaka has a high share of unreported ages, so bands may not sum to the total</td></tr>
 <tr><td>Vintage</td><td>2020 Census (the most recent confirmed figures; the next census is 2025)</td></tr>
 </table>
-<p>Grid cells are counted when their centroid falls inside the circle, so a single 500&nbsp;m cell is
-either fully in or fully out. At a 500&nbsp;m radius that granularity matters; at 1&nbsp;km and above
-the error averages out.</p>
+<p>Each 500&nbsp;m cell counts by the share of its area inside the circle, and that share is weighted by
+where people live inside the cell (2020 Census 250&nbsp;m grid), so parks, rail yards and rivers at the
+edge of the circle are not counted as homes.</p>
 <h2>Why use census grid data instead of a population API</h2>
 <p>Japanese census figures are the ones banks and landlords accept in loan applications and
 store-opening plans. The 500&nbsp;m grid is the finest official geography published for the whole

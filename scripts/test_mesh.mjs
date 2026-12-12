@@ -96,6 +96,19 @@ const cells5339 = load("5339");
   check("年齢詳細nullセルでも集計可", a.pop === 100 && a.meanAge === null && bandSum(a.bands, 0, N_BANDS - 1) === 0,
     `pop=${a.pop} meanAge=${a.meanAge}`);
 }
+// 円内面積の按分(cellWeight): 小さい円がセルの中に収まっても0人にならない／面積比が合う
+{
+  const [la, lo] = meshCentroid("533945004");
+  const v = [1000, 500, 500, 400, null, ...new Array(2 * N_BANDS).fill(null)];
+  const r = 100; // セル(約460×560m)の中に収まる円。真値 = 1000 × πr² / セル面積
+  const cellArea = DLAT * 110946 * DLON * 111320 * Math.cos((la * Math.PI) / 180);
+  const truth = (1000 * Math.PI * r * r) / cellArea;
+  const a = aggregateCircle([{ la, lo, v }], la, lo, r);
+  check("セル内に収まる小円でも面積比どおり", Math.abs(a.pop - truth) <= 1, `${a.pop}人 (真値${truth.toFixed(1)})`);
+  const far = aggregateCircle([{ la, lo, v }], la + 0.02, lo, 300);
+  const all = aggregateCircle([{ la, lo, v }], la, lo, 2000);
+  check("遠い円は0・大きい円は全量", far.pop === 0 && all.pop === 1000, `far=${far.pop} all=${all.pop}`);
+}
 // 全国カバレッジ: 札幌駅1km圏・那覇市中心1km圏が妥当な人口を返す
 {
   const sap = aggregateCircle(load("6441"), 43.0687, 141.3508, 1000);

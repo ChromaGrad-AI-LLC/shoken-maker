@@ -1072,7 +1072,6 @@ https://shoken-maker.vercel.app/pages/eki/%E9%AB%98%E8%BC%AA%E3%82%B2%E3%83%BC%E
 https://shoken-maker.vercel.app/pages/eki/%E8%B2%9D%E5%A1%9A-2/
 https://shoken-maker.vercel.app/pages/eki/%E4%B8%89%E5%9B%BD/
 https://shoken-maker.vercel.app/pages/eki/%E7%8B%AD%E5%B1%B1%E3%83%B6%E4%B8%98/
-https://shoken-maker.vercel.app/pages/eki/%E3%83%99%E3%82%A4%E3%82%B5%E3%82%A4%E3%83%89%EF%BD%A5%E3%82%B9%E3%83%86%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3/
 https://shoken-maker.vercel.app/pages/eki/%E5%B9%B3%E9%87%8E/
 https://shoken-maker.vercel.app/pages/eki/%E5%B2%A9%E5%80%89/
 https://shoken-maker.vercel.app/pages/eki/%E5%BE%A1%E5%99%A8%E6%89%80/
@@ -3067,7 +3066,6 @@ https://shoken-maker.vercel.app/en/eki/takanawa-gateway/
 https://shoken-maker.vercel.app/en/eki/kaizuka-2/
 https://shoken-maker.vercel.app/en/eki/mikuni/
 https://shoken-maker.vercel.app/en/eki/sayamagaoka/
-https://shoken-maker.vercel.app/en/eki/bayside/
 https://shoken-maker.vercel.app/en/eki/hirano/
 https://shoken-maker.vercel.app/en/eki/iwakura/
 https://shoken-maker.vercel.app/en/eki/gokiso/
